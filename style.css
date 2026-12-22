@@ -1,0 +1,165 @@
+/* SIKL — Sistem Manajemen & Disposisi Surat Sekolah
+ * Compact styling refinements for GitHub Pages SPA
+ */
+
+:root {
+  --sikl-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --sikl-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html, body {
+  font-family: var(--sikl-font);
+  background-color: #f1f5f9;
+  color: #0f172a;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono-num {
+  font-family: var(--sikl-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Sidebar collapsible state */
+#sidebar {
+  width: 236px;
+  transition: width 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#sidebar.collapsed {
+  width: 68px;
+}
+
+#sidebar.collapsed .nav-label,
+#sidebar.collapsed .brand-text,
+#sidebar.collapsed .sidebar-footer-text {
+  display: none;
+}
+
+#sidebar.collapsed .nav-btn {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+/* Mobile drawer */
+@media (max-width: 1023px) {
+  #sidebar {
+    position: fixed;
+    inset-y: 0;
+    left: 0;
+    z-index: 50;
+    transform: translateX(-100%);
+    width: 244px !important;
+  }
+  #sidebar.mobile-open {
+    transform: translateX(0);
+  }
+}
+
+/* Compact high-density table */
+.sikl-table th {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 9px 10px;
+}
+
+.sikl-table td {
+  font-size: 11.5px;
+  line-height: 1.35;
+  padding: 8px 10px;
+  vertical-align: top;
+}
+
+/* Soft badge style */
+.sikl-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  border-width: 1px;
+}
+
+/* Compact inputs */
+.sikl-input,
+.sikl-select,
+.sikl-textarea {
+  width: 100%;
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 6px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  background-color: #ffffff;
+  color: #0f172a;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.sikl-input:focus,
+.sikl-select:focus,
+.sikl-textarea:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+}
+
+.sikl-input[readonly] {
+  background-color: #f8fafc;
+  color: #334155;
+  font-family: var(--sikl-mono);
+}
+
+.sikl-disposisi-box {
+  background-color: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #064e3b;
+}
+
+.sikl-disposisi-box:focus {
+  border-color: #059669;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+/* Thin custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: #94a3b8;
+}
+
+/* Toast animations */
+@keyframes toastSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-item {
+  animation: toastSlideIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

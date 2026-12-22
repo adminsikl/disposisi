@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIKL — Sistem Manajemen &amp; Disposisi Surat Sekolah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex overflow-x-hidden">
+
+  <!-- Backdrop Mobile -->
+  <div id="mobile-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-950/50 z-40 hidden lg:hidden"></div>
+
+  <!-- Sidebar Navigasi Kiri (Dark Gradient) -->
+  <aside id="sidebar" class="bg-gradient-to-b from-slate-900 to-indigo-950 text-slate-200 flex flex-col shrink-0 h-screen sticky top-0 border-r border-slate-800/80">
+    <!-- Brand -->
+    <div class="h-14 px-3.5 flex items-center justify-between border-b border-white/10">
+      <div class="flex items-center gap-2.5 overflow-hidden">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 font-extrabold text-xs shadow-sm">
+          SK
+        </div>
+        <div class="brand-text leading-tight truncate">
+          <div class="text-sm font-bold text-white tracking-tight">SIKL Surat</div>
+          <div class="text-[10px] text-indigo-200/80 truncate">Tata Usaha &amp; Disposisi</div>
+        </div>
+      </div>
+      <button onclick="toggleSidebar()" title="Tutup / Buka Sidebar" class="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md bg-white/10 hover:bg-indigo-600 text-white transition-colors shrink-0">
+        <i id="sidebar-toggle-icon" data-lucide="panel-left-close" class="w-4 h-4"></i>
+      </button>
+      <button onclick="toggleMobileSidebar(false)" class="lg:hidden inline-flex items-center justify-center w-7 h-7 rounded-md bg-white/10 text-white">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 p-2.5 space-y-1 overflow-y-auto">
+      <button data-nav="dashboard" onclick="switchPage('dashboard')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors bg-indigo-600 text-white">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
+        <span class="nav-label whitespace-nowrap">Dashboard</span>
+      </button>
+      <button data-nav="surat-masuk" onclick="switchPage('surat-masuk')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors text-slate-300 hover:bg-white/10 hover:text-white">
+        <i data-lucide="inbox" class="w-4 h-4 shrink-0"></i>
+        <span class="nav-label whitespace-nowrap">Surat Masuk</span>
+      </button>
+      <button data-nav="surat-keluar" onclick="switchPage('surat-keluar')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors text-slate-300 hover:bg-white/10 hover:text-white">
+        <i data-lucide="send" class="w-4 h-4 shrink-0"></i>
+        <span class="nav-label whitespace-nowrap">Surat Keluar</span>
+      </button>
+      <button data-nav="pengaturan" onclick="switchPage('pengaturan')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors text-slate-300 hover:bg-white/10 hover:text-white">
+        <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
+        <span class="nav-label whitespace-nowrap">Pengaturan</span>
+      </button>
+    </nav>
+
+    <!-- Footer Sidebar -->
+    <div class="p-3 border-t border-white/10 sidebar-footer-text">
+      <div class="text-[10px] font-semibold text-indigo-200/80 uppercase tracking-wider mb-1">Database Terhubung</div>
+      <div class="text-[11px] text-slate-300 truncate">Google Sheets &amp; Drive</div>
+      <button onclick="refreshAllData()" class="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-[11px] font-medium text-white transition-colors">
+        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+        <span>Muat Ulang Data</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <!-- Header Ringkas -->
+    <header class="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-3 sticky top-0 z-30">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button onclick="toggleMobileSidebar(true)" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100">
+          <i data-lucide="menu" class="w-4 h-4"></i>
+        </button>
+        <div class="min-w-0">
+          <h1 id="page-title" class="text-[15px] font-bold text-slate-900 truncate">Dashboard</h1>
+          <p id="page-subtitle" class="text-[11px] text-slate-500 truncate hidden sm:block">Ringkasan korespondensi &amp; disposisi Sekolah Indonesia Kuala Lumpur</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="relative hidden sm:block w-52 md:w-64">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+          <input id="global-search" type="text" oninput="handleSearch(this.value)" placeholder="Cari ID, perihal, asal surat..." class="sikl-input pl-8 py-1.5 text-[12px] bg-slate-50" />
+        </div>
+        <button onclick="openPrimaryAddModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-semibold shadow-sm transition-colors whitespace-nowrap">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span id="btn-add-label">Tambah Surat</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Search Mobile -->
+    <div class="sm:hidden px-4 pt-2.5 bg-slate-100">
+      <div class="relative">
+        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+        <input type="text" oninput="handleSearch(this.value)" placeholder="Cari ID, perihal, asal surat..." class="sikl-input pl-8 py-1.5 text-[12px]" />
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-4 space-y-3.5 overflow-y-auto">
+
+      <!-- KPI Cards Ringkas -->
+      <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Total Surat Masuk</div>
+            <div id="kpi-total" class="text-xl font-bold text-slate-900 tabular-nums mt-0.5">0</div>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+            <i data-lucide="mail" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-sky-600">Baru</div>
+            <div id="kpi-baru" class="text-xl font-bold text-sky-700 tabular-nums mt-0.5">0</div>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+            <i data-lucide="sparkles" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-amber-600">Proses / Disposisi</div>
+            <div id="kpi-proses" class="text-xl font-bold text-amber-700 tabular-nums mt-0.5">0</div>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+          </div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-emerald-600">Selesai / Terlaksana</div>
+            <div id="kpi-selesai" class="text-xl font-bold text-emerald-700 tabular-nums mt-0.5">0</div>
+          </div>
+          <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: DASHBOARD -->
+      <section id="view-dashboard" class="space-y-3.5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+          <!-- Daftar Surat Terbaru -->
+          <div class="lg:col-span-2 bg-white border border-slate-200 rounded-lg overflow-hidden">
+            <div class="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
+              <h2 class="text-[13px] font-bold text-slate-900">Surat Masuk Terbaru</h2>
+              <button onclick="switchPage('surat-masuk')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">Lihat Semua</button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full sikl-table text-left">
+                <thead class="bg-gradient-to-r from-slate-800 to-indigo-900 text-slate-100">
+                  <tr>
+                    <th>ID</th>
+                    <th>Asal &amp; Perihal</th>
+                    <th>Kegiatan</th>
+                    <th>Tgl Kegiatan</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-recent-body" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Distribusi Kegiatan -->
+          <div class="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3">
+            <h2 class="text-[13px] font-bold text-slate-900">Distribusi Kategori Kegiatan</h2>
+            <div id="dashboard-category-bars" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: SURAT MASUK -->
+      <section id="view-surat-masuk" class="hidden space-y-3">
+        <!-- Filter Bar Horizontal -->
+        <div class="bg-white border border-slate-200 rounded-lg p-2.5 flex flex-wrap items-end gap-2.5">
+          <div class="min-w-[140px]">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status</label>
+            <select id="filter-status" onchange="applyFilters()" class="sikl-select py-1.5 text-[12px]">
+              <option value="">Semua Status</option>
+            </select>
+          </div>
+          <div class="min-w-[140px]">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kegiatan</label>
+            <select id="filter-kegiatan" onchange="applyFilters()" class="sikl-select py-1.5 text-[12px]">
+              <option value="">Semua Kegiatan</option>
+            </select>
+          </div>
+          <div class="min-w-[160px]">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tanggal Awal Kegiatan</label>
+            <input id="filter-tgl-kegiatan" type="date" onchange="applyFilters()" class="sikl-input py-1.5 text-[12px]" />
+          </div>
+          <button onclick="resetFilters()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[12px] font-medium text-slate-700 transition-colors">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Reset Filter</span>
+          </button>
+          <div class="ml-auto text-[11px] text-slate-500 font-medium tabular-nums">
+            Menampilkan <span id="count-masuk" class="font-bold text-slate-900">0</span> data
+          </div>
+        </div>
+
+        <!-- Tabel Surat Masuk -->
+        <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full sikl-table text-left">
+              <thead class="bg-gradient-to-r from-slate-800 to-indigo-900 text-slate-100">
+                <tr>
+                  <th>ID Surat</th>
+                  <th>Status</th>
+                  <th>Kegiatan</th>
+                  <th>Asal Surat &amp; Nomor</th>
+                  <th>Perihal &amp; Disposisi</th>
+                  <th>Tgl Kegiatan</th>
+                  <th>Narahubung</th>
+                  <th>Lampiran</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-surat-masuk" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: SURAT KELUAR -->
+      <section id="view-surat-keluar" class="hidden space-y-3">
+        <div class="bg-white border border-slate-200 rounded-lg p-2.5 flex flex-wrap items-end gap-2.5">
+          <div class="min-w-[140px]">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status</label>
+            <select id="filter-keluar-status" onchange="applyKeluarFilters()" class="sikl-select py-1.5 text-[12px]">
+              <option value="">Semua Status</option>
+              <option value="Draf">Draf</option>
+              <option value="Menunggu TTD">Menunggu TTD</option>
+              <option value="Terkirim">Terkirim</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Arsip">Arsip</option>
+            </select>
+          </div>
+          <div class="min-w-[140px]">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kegiatan</label>
+            <select id="filter-keluar-kegiatan" onchange="applyKeluarFilters()" class="sikl-select py-1.5 text-[12px]">
+              <option value="">Semua Kegiatan</option>
+            </select>
+          </div>
+          <button onclick="resetKeluarFilters()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[12px] font-medium text-slate-700">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Reset Filter</span>
+          </button>
+          <div class="ml-auto text-[11px] text-slate-500 font-medium tabular-nums">
+            Menampilkan <span id="count-keluar" class="font-bold text-slate-900">0</span> data
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full sikl-table text-left">
+              <thead class="bg-gradient-to-r from-slate-800 to-indigo-900 text-slate-100">
+                <tr>
+                  <th>ID Keluar</th>
+                  <th>Nomor Surat</th>
+                  <th>Tanggal</th>
+                  <th>Tujuan Surat</th>
+                  <th>Perihal</th>
+                  <th>Kegiatan</th>
+                  <th>Penandatangan</th>
+                  <th>Status</th>
+                  <th>Dokumen</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-surat-keluar" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: PENGATURAN -->
+      <section id="view-pengaturan" class="hidden space-y-3.5 max-w-4xl">
+        <div class="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
+          <h2 class="text-[13px] font-bold text-slate-900">Konfigurasi Koneksi Web App API (Google Apps Script)</h2>
+          <p class="text-[12px] text-slate-600">Atur konstanta <code class="px-1 py-0.5 bg-slate-100 rounded text-[11px] font-mono">API_URL</code> di bagian atas file <code class="px-1 py-0.5 bg-slate-100 rounded text-[11px] font-mono">app.js</code>, atau tempel sementara di bawah ini untuk pengujian di browser Anda.</p>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="setting-api-url" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="sikl-input font-mono-num" />
+            <button onclick="saveRuntimeApiUrl()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-semibold whitespace-nowrap">Simpan &amp; Muat</button>
+          </div>
+          <div id="setting-api-status" class="text-[11px] text-slate-500"></div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-lg p-4 space-y-2.5">
+          <h2 class="text-[13px] font-bold text-slate-900">Informasi ID Database &amp; Folder Google Drive</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-[11.5px]">
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Spreadsheet ID</div>
+              <div id="info-ss-id" class="font-mono-num text-slate-800 break-all mt-0.5">1M85R2-UEaetAARfwbncaq_-cjbrC7dQ9e8g-2oRKp0c</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Folder Lampiran (A2)</div>
+              <div id="info-folder-lampiran" class="font-mono-num text-slate-800 break-all mt-0.5">1uitAH-02hP-BCcmXFAK0AzXKDRo5u1cU</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Folder Balasan (B2)</div>
+              <div id="info-folder-balasan" class="font-mono-num text-slate-800 break-all mt-0.5">1RkalyPBxHxa7uDqgUWipIJVnmz-MWW8E</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[10px] font-bold uppercase text-slate-500">Template Balasan Docs (C2)</div>
+              <div id="info-template-id" class="font-mono-num text-slate-800 break-all mt-0.5">1S0EhZW3Bpl4i_3jlxDQnwne5zUrjtTOiFRK59Uh9KIg</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL TAMBAH/EDIT SURAT MASUK (2 Kolom Kompak) -->
+  <div id="modal-masuk" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-3">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 bg-gradient-to-r from-slate-800 to-indigo-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="modal-masuk-title" class="text-sm font-bold">Tambah Surat Masuk</h3>
+          <p class="text-[11px] text-indigo-200">Lengkapi data korespondensi &amp; disposisi (Kolom A–U)</p>
+        </div>
+        <button onclick="closeModal('modal-masuk')" class="w-7 h-7 rounded-md hover:bg-white/15 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="form-masuk" onsubmit="submitSuratMasuk(event)" class="flex-1 overflow-y-auto p-4 space-y-3">
+        <input type="hidden" id="m-is-edit" value="0" />
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">ID Surat (Otomatis)</label>
+            <input id="m-id" type="text" readonly class="sikl-input" placeholder="SIKL-26001" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Status *</label>
+            <select id="m-status" required class="sikl-select"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kategori Kegiatan *</label>
+            <select id="m-kegiatan" required class="sikl-select"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Metode Surat / Sumber *</label>
+            <select id="m-sumber" required class="sikl-select"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tanggal Surat *</label>
+            <input id="m-tgl-surat" type="date" required class="sikl-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nomor Surat *</label>
+            <input id="m-nomor-surat" type="text" required class="sikl-input" placeholder="Contoh: B-104/UN38/XII/2026" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Asal Surat / Institusi *</label>
+            <input id="m-asal" type="text" required class="sikl-input" placeholder="Nama instansi, universitas, atau kedutaan" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Perihal *</label>
+            <textarea id="m-perihal" rows="2" required class="sikl-textarea" placeholder="Ringkasan pokok permohonan atau undangan"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tanggal Kegiatan (Mulai)</label>
+            <input id="m-tgl-kegiatan" type="date" class="sikl-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tanggal Kegiatan (Selesai)</label>
+            <input id="m-tgl-selesai" type="date" class="sikl-input" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Narahubung</label>
+            <input id="m-narahubung" type="text" class="sikl-input" placeholder="Nama kontak PIC" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">No. Narahubung (WhatsApp)</label>
+            <input id="m-no-hp" type="text" oninput="validatePhoneHint(this.value)" class="sikl-input font-mono-num" placeholder="Diawali angka 6 (cth: 62812... / 6012...)" />
+            <p id="m-phone-hint" class="text-[10px] text-slate-500 mt-0.5">Format internasional diawali angka <strong>6</strong> (tanpa tanda + atau 0 di depan).</p>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Penandatangan</label>
+            <input id="m-nama-ttd" type="text" class="sikl-input" placeholder="Untuk placeholder {{NAMA_PENANDATANGAN}}" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Jabatan Penandatangan</label>
+            <input id="m-jabatan-ttd" type="text" class="sikl-input" placeholder="Untuk placeholder {{JABATAN_PENANDATANGAN}}" />
+          </div>
+
+          <!-- Lampiran Surat -->
+          <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+            <label class="block text-[11px] font-semibold text-slate-700">Lampiran Surat (PDF/Gambar atau Link Drive)</label>
+            <input id="m-lampiran-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" class="text-[11px] w-full" />
+            <input id="m-lampiran-link" type="url" class="sikl-input text-[11px]" placeholder="Atau tempel URL Google Drive..." />
+          </div>
+
+          <!-- Lampiran Lain -->
+          <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
+            <label class="block text-[11px] font-semibold text-slate-700">Lampiran Lain (Opsional)</label>
+            <input id="m-lampiran-lain-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xlsx" class="text-[11px] w-full" />
+            <input id="m-lampiran-lain-link" type="url" class="sikl-input text-[11px]" placeholder="Atau tempel URL Google Drive..." />
+          </div>
+
+          <!-- Kepada (Checkbox dinamis + manual) -->
+          <div class="md:col-span-2 p-2.5 rounded-lg border border-slate-200 bg-white space-y-2">
+            <label class="block text-[11px] font-semibold text-slate-700">Kepada / Tujuan Disposisi</label>
+            <div id="m-kepada-checks" class="flex flex-wrap gap-2"></div>
+            <div class="flex gap-2">
+              <input id="m-kepada-manual" type="text" class="sikl-input text-[11px]" placeholder="Tambah tujuan lain secara manual (pisahkan dengan koma)..." />
+              <button type="button" onclick="addManualKepada()" class="px-3 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold hover:bg-slate-50 whitespace-nowrap">+ Tambah</button>
+            </div>
+          </div>
+
+          <!-- Catatan Admin & Disposisi (Hijau Lembut) -->
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Catatan Admin</label>
+            <textarea id="m-catatan" rows="2" class="sikl-textarea" placeholder="Catatan internal tata usaha"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-emerald-800 mb-1">Disposisi Pimpinan</label>
+            <textarea id="m-disposisi" rows="2" class="sikl-textarea sikl-disposisi-box" placeholder="Arahan / instruksi disposisi Kepala Sekolah..."></textarea>
+          </div>
+
+          <!-- Link Balasan + Tombol Generate Docs -->
+          <div class="md:col-span-2 p-2.5 rounded-lg border border-indigo-200 bg-indigo-50/50 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="text-[11px] font-bold text-indigo-900">Surat Balasan (Google Docs Otomatis)</label>
+              <button type="button" onclick="generateBalasanFromModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition-colors">
+                <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+                <span>+ Buat Template Google Docs</span>
+              </button>
+            </div>
+            <div class="flex gap-2">
+              <input id="m-link-balasan" type="url" class="sikl-input text-[11px] bg-white" placeholder="URL Google Docs balasan akan terisi otomatis di sini..." />
+              <a id="m-open-balasan" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-indigo-300 bg-white text-indigo-700 text-[11px] font-semibold hover:bg-indigo-50 whitespace-nowrap">Buka</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-masuk')" class="px-4 py-1.5 rounded-lg border border-slate-300 text-[12px] font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-semibold">Simpan Surat Masuk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH/EDIT SURAT KELUAR -->
+  <div id="modal-keluar" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-3">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 bg-gradient-to-r from-slate-800 to-indigo-900 text-white flex items-center justify-between">
+        <div>
+          <h3 id="modal-keluar-title" class="text-sm font-bold">Tambah Surat Keluar</h3>
+          <p class="text-[11px] text-indigo-200">Lengkapi data arsip surat keluar (Kolom A–J)</p>
+        </div>
+        <button onclick="closeModal('modal-keluar')" class="w-7 h-7 rounded-md hover:bg-white/15 flex items-center justify-center">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-keluar" onsubmit="submitSuratKeluar(event)" class="flex-1 overflow-y-auto p-4 space-y-3">
+        <input type="hidden" id="k-is-edit" value="0" />
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">ID Surat Keluar (Otomatis)</label>
+            <input id="k-id" type="text" readonly class="sikl-input" placeholder="SK-26001" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Status *</label>
+            <select id="k-status" required class="sikl-select">
+              <option value="Draf">Draf</option>
+              <option value="Menunggu TTD">Menunggu TTD</option>
+              <option value="Terkirim">Terkirim</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Arsip">Arsip</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nomor Surat *</label>
+            <input id="k-nomor" type="text" required class="sikl-input" placeholder="001/SIKL/TU/XII/2026" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tanggal Surat *</label>
+            <input id="k-tanggal" type="date" required class="sikl-input" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tujuan Surat *</label>
+            <input id="k-tujuan" type="text" required class="sikl-input" placeholder="Instansi / penerima surat" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Perihal *</label>
+            <textarea id="k-perihal" rows="2" required class="sikl-textarea"></textarea>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kegiatan</label>
+            <select id="k-kegiatan" class="sikl-select"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Penandatangan</label>
+            <input id="k-ttd" type="text" class="sikl-input" placeholder="Kepala Sekolah SIKL" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Link Dokumen</label>
+            <input id="k-link" type="url" class="sikl-input" placeholder="https://docs.google.com/..." />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Catatan</label>
+            <textarea id="k-catatan" rows="2" class="sikl-textarea"></textarea>
+          </div>
+        </div>
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-keluar')" class="px-4 py-1.5 rounded-lg border border-slate-300 text-[12px] font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-semibold">Simpan Surat Keluar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="fixed inset-0 z-[70] hidden items-center justify-center bg-slate-950/35 backdrop-blur-[1px]">
+    <div class="bg-white border border-slate-200 rounded-xl shadow-xl px-5 py-3.5 flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+      <span id="loading-text" class="text-[12.5px] font-semibold text-slate-800">Memproses...</span>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

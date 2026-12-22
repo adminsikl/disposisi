@@ -1,0 +1,818 @@
+// ============================================================
+// KONFIGURASI UTAMA API GOOGLE APPS SCRIPT
+// Tempel URL Web App hasil Deploy Google Apps Script di sini:
+// ============================================================
+const API_URL = "https://script.google.com/a/macros/sekolahindonesia.edu.my/s/AKfycbxkpMurRb3_9yC-3kFXDImGTetmrWm29sir80APN7Z5jfTdmG2MsbNHumNGHEYSF7nm/exec";
+
+const state = {
+  currentPage: 'dashboard',
+  apiUrl: '',
+  searchQuery: '',
+  suratMasuk: [],
+  suratKeluar: [],
+  referensi: {
+    Status_Masuk: ['Baru', 'Proses', 'Terkirim', 'Dibatalkan', 'Terlewat', 'Terlaksana', 'Duplikasi', 'Selesai'],
+    Kategori_Kegiatan: ['KKN', 'Kunjungan', 'Penelitian', 'Peringatan', 'PKM', 'PPL', 'Undangan'],
+    Metode_Surat: ['Email SILN', 'Email SIKL', 'WhatsApp', 'Kepala Sekolah', 'Dispo Atdik', 'Dispo KBRI', 'Pos', 'Lainnya'],
+    Tujuan_Disposisi: ['Humas', 'KTU', 'Kurikulum', 'Kesiswaan', 'Sarpras', 'PNF', 'Lainnya']
+  },
+  pengaturan: {
+    SPREADSHEET_ID: '1M85R2-UEaetAARfwbncaq_-cjbrC7dQ9e8g-2oRKp0c',
+    ID_FOLDER_LAMPIRAN: '1uitAH-02hP-BCcmXFAK0AzXKDRo5u1cU',
+    ID_FOLDER_BALASAN: '1RkalyPBxHxa7uDqgUWipIJVnmz-MWW8E',
+    ID_TEMPLATE_BALASAN: '1S0EhZW3Bpl4i_3jlxDQnwne5zUrjtTOiFRK59Uh9KIg',
+    PREFIX_ID_MASUK: 'SIKL-'
+  },
+  kpi: { totalMasuk: 0, baru: 0, prosesDisposisi: 0, selesaiTerlaksana: 0, totalKeluar: 0 }
+};
+
+document.addEventListener('DOMContentLoaded', () => {
+  lucide.createIcons();
+  const saved = localStorage.getItem('sikl_runtime_api_url') || '';
+  state.apiUrl = (API_URL && API_URL !== 'TEMPEL_URL_WEB_APP_DISINI') ? API_URL : saved;
+  document.getElementById('setting-api-url').value = state.apiUrl;
+  updateApiStatusText();
+  populateStaticSelects();
+  refreshAllData();
+});
+
+function updateApiStatusText() {
+  const el = document.getElementById('setting-api-status');
+  if (!el) return;
+  if (isApiConfigured()) {
+    el.innerHTML = '<span class="text-emerald-700 font-semibold">Terhubung ke URL Web App GAS:</span> <span class="font-mono-num break-all">' + escapeHtml(state.apiUrl) + '</span>';
+  } else {
+    el.innerHTML = '<span class="text-amber-700 font-semibold">API_URL belum diisi.</span> Silakan tempel URL Web App Google Apps Script Anda di atas atau di baris ke-5 file <code>app.js</code>.';
+  }
+}
+
+function isApiConfigured() {
+  return /^https:\/\/script\.google(usercontent)?\.com\//.test((state.apiUrl || '').trim());
+}
+
+function saveRuntimeApiUrl() {
+  const val = document.getElementById('setting-api-url').value.trim();
+  state.apiUrl = val;
+  if (val) localStorage.setItem('sikl_runtime_api_url', val);
+  else localStorage.removeItem('sikl_runtime_api_url');
+  updateApiStatusText();
+  showToast('info', 'URL API disimpan', 'Mencoba memuat data dari Google Apps Script...');
+  refreshAllData();
+}
+
+// ---------- Komunikasi API (CORS-Free POST + JSONP Fallback) ----------
+async function apiPost(payload) {
+  if (!isApiConfigured()) {
+    throw new Error('API_URL belum dikonfigurasi. Buka menu Pengaturan untuk mengisi URL Web App.');
+  }
+  const res = await fetch(state.apiUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload),
+    redirect: 'follow'
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status + ' dari Google Apps Script');
+  const txt = await res.text();
+  return JSON.parse(txt);
+}
+
+function apiJsonp(action) {
+  return new Promise((resolve, reject) => {
+    const cb = 'sikl_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+    const script = document.createElement('script');
+    const sep = state.apiUrl.includes('?') ? '&' : '?';
+    script.src = state.apiUrl + sep + 'action=' + encodeURIComponent(action) + '&callback=' + cb;
+
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('Timeout JSONP dari server'));
+    }, 15000);
+
+    function cleanup() {
+      clearTimeout(timer);
+      if (script.parentNode) script.parentNode.removeChild(script);
+      delete window[cb];
+    }
+
+    window[cb] = (data) => {
+      cleanup();
+      resolve(data);
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('Gagal memuat skrip JSONP'));
+    };
+    document.head.appendChild(script);
+  });
+}
+
+async function refreshAllData() {
+  if (!isApiConfigured()) {
+    renderAll();
+    showToast('warning', 'API_URL Belum Diatur', 'Isi URL Web App Apps Script di app.js atau menu Pengaturan.');
+    return;
+  }
+
+  setLoading(true, 'Menyinkronkan data dari Google Sheets...');
+  try {
+    let data;
+    try {
+      data = await apiPost({ action: 'getInitialData' });
+    } catch {
+      data = await apiJsonp('getInitialData');
+    }
+
+    if (!data || !data.success) {
+      throw new Error((data && data.message) || 'Gagal memuat data awal.');
+    }
+
+    state.suratMasuk = data.suratMasuk || [];
+    state.suratKeluar = data.suratKeluar || [];
+    if (data.referensi) state.referensi = data.referensi;
+    if (data.pengaturan) state.pengaturan = data.pengaturan;
+    state.kpi = data.kpi || computeLocalKpi();
+
+    populateStaticSelects();
+    renderAll();
+    showToast('success', 'Data Terkini', state.suratMasuk.length + ' surat masuk & ' + state.suratKeluar.length + ' surat keluar dimuat.');
+  } catch (err) {
+    showToast('error', 'Gagal Memuat Data', err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+function computeLocalKpi() {
+  let baru = 0, proses = 0, selesai = 0;
+  state.suratMasuk.forEach(r => {
+    const s = (r.Status || '').toLowerCase();
+    if (s === 'baru') baru++;
+    if (s === 'proses' || s === 'terkirim') proses++;
+    if (s === 'selesai' || s === 'terlaksana') selesai++;
+  });
+  return {
+    totalMasuk: state.suratMasuk.length,
+    baru,
+    prosesDisposisi: proses,
+    selesaiTerlaksana: selesai,
+    totalKeluar: state.suratKeluar.length
+  };
+}
+
+// ---------- Navigasi & Sidebar ----------
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  const collapsed = sb.classList.toggle('collapsed');
+  const icon = document.getElementById('sidebar-toggle-icon');
+  if (icon) {
+    icon.setAttribute('data-lucide', collapsed ? 'panel-left-open' : 'panel-left-close');
+    lucide.createIcons();
+  }
+}
+
+function toggleMobileSidebar(open) {
+  const sb = document.getElementById('sidebar');
+  const bd = document.getElementById('mobile-backdrop');
+  if (open) {
+    sb.classList.add('mobile-open');
+    bd.classList.remove('hidden');
+  } else {
+    sb.classList.remove('mobile-open');
+    bd.classList.add('hidden');
+  }
+}
+
+function switchPage(page) {
+  state.currentPage = page;
+  toggleMobileSidebar(false);
+
+  const views = ['dashboard', 'surat-masuk', 'surat-keluar', 'pengaturan'];
+  views.forEach(v => {
+    document.getElementById('view-' + v).classList.toggle('hidden', v !== page);
+  });
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    const active = btn.getAttribute('data-nav') === page;
+    btn.classList.toggle('bg-indigo-600', active);
+    btn.classList.toggle('text-white', active);
+    btn.classList.toggle('text-slate-300', !active);
+    btn.classList.toggle('hover:bg-white/10', !active);
+    btn.classList.toggle('hover:text-white', !active);
+  });
+
+  const titles = {
+    'dashboard': ['Dashboard', 'Ringkasan korespondensi & disposisi Sekolah Indonesia Kuala Lumpur'],
+    'surat-masuk': ['Surat Masuk', 'Kelola arsip surat masuk, lampiran Drive, disposisi, dan surat balasan'],
+    'surat-keluar': ['Surat Keluar', 'Kelola penomoran dan arsip surat keluar sekolah'],
+    'pengaturan': ['Pengaturan', 'Konfigurasi endpoint Google Apps Script dan ID folder Google Drive']
+  };
+  document.getElementById('page-title').textContent = titles[page][0];
+  document.getElementById('page-subtitle').textContent = titles[page][1];
+  document.getElementById('btn-add-label').textContent = page === 'surat-keluar' ? 'Tambah Surat Keluar' : 'Tambah Surat';
+  document.getElementById('kpi-strip').classList.toggle('hidden', page === 'pengaturan');
+}
+
+function openPrimaryAddModal() {
+  if (state.currentPage === 'surat-keluar') openSuratKeluarModal(null);
+  else openSuratMasukModal(null);
+}
+
+// ---------- Dropdown & Checkbox Dinamis ----------
+function populateStaticSelects() {
+  fillSelect('filter-status', state.referensi.Status_Masuk, 'Semua Status');
+  fillSelect('filter-kegiatan', state.referensi.Kategori_Kegiatan, 'Semua Kegiatan');
+  fillSelect('filter-keluar-kegiatan', state.referensi.Kategori_Kegiatan, 'Semua Kegiatan');
+
+  fillSelect('m-status', state.referensi.Status_Masuk);
+  fillSelect('m-kegiatan', state.referensi.Kategori_Kegiatan);
+  fillSelect('m-sumber', state.referensi.Metode_Surat);
+  fillSelect('k-kegiatan', state.referensi.Kategori_Kegiatan, '- Pilih Kegiatan -');
+
+  document.getElementById('info-ss-id').textContent = state.pengaturan.SPREADSHEET_ID;
+  document.getElementById('info-folder-lampiran').textContent = state.pengaturan.ID_FOLDER_LAMPIRAN;
+  document.getElementById('info-folder-balasan').textContent = state.pengaturan.ID_FOLDER_BALASAN;
+  document.getElementById('info-template-id').textContent = state.pengaturan.ID_TEMPLATE_BALASAN;
+}
+
+function fillSelect(id, options, placeholder) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const current = el.value;
+  let html = placeholder !== undefined ? '<option value="">' + escapeHtml(placeholder) + '</option>' : '';
+  (options || []).forEach(opt => {
+    html += '<option value="' + escapeHtml(opt) + '">' + escapeHtml(opt) + '</option>';
+  });
+  el.innerHTML = html;
+  el.value = current;
+}
+
+// ---------- Render UI ----------
+function renderAll() {
+  state.kpi = computeLocalKpi();
+  document.getElementById('kpi-total').textContent = state.kpi.totalMasuk;
+  document.getElementById('kpi-baru').textContent = state.kpi.baru;
+  document.getElementById('kpi-proses').textContent = state.kpi.prosesDisposisi;
+  document.getElementById('kpi-selesai').textContent = state.kpi.selesaiTerlaksana;
+
+  renderDashboard();
+  applyFilters();
+  applyKeluarFilters();
+  lucide.createIcons();
+}
+
+function renderDashboard() {
+  const recentBody = document.getElementById('dashboard-recent-body');
+  const recent = state.suratMasuk.slice(0, 6);
+  if (!recent.length) {
+    recentBody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-slate-400">Belum ada data surat masuk.</td></tr>';
+  } else {
+    recentBody.innerHTML = recent.map(r => (
+      '<tr class="hover:bg-indigo-50/70 transition-colors cursor-default">' +
+        '<td class="font-mono-num font-semibold text-indigo-700 whitespace-nowrap">' + escapeHtml(r.ID_Surat) + '</td>' +
+        '<td><div class="font-semibold text-slate-800">' + escapeHtml(r.Asal_Surat_Institusi) + '</div><div class="text-[11px] text-slate-500 line-clamp-1">' + escapeHtml(r.Perihal) + '</div></td>' +
+        '<td>' + badgeHtml(r.Kegiatan, getKegiatanClass(r.Kegiatan)) + '</td>' +
+        '<td class="font-mono-num whitespace-nowrap text-slate-600">' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + '</td>' +
+        '<td>' + badgeHtml(r.Status, getStatusClass(r.Status)) + '</td>' +
+      '</tr>'
+    )).join('');
+  }
+
+  // Category distribution bars
+  const counts = {};
+  state.referensi.Kategori_Kegiatan.forEach(k => counts[k] = 0);
+  state.suratMasuk.forEach(r => {
+    const k = r.Kegiatan || 'Lainnya';
+    counts[k] = (counts[k] || 0) + 1;
+  });
+  const total = Math.max(1, state.suratMasuk.length);
+  document.getElementById('dashboard-category-bars').innerHTML = Object.entries(counts).map(([k, v]) => {
+    const pct = Math.round((v / total) * 100);
+    return (
+      '<div class="space-y-1">' +
+        '<div class="flex justify-between text-[11px]"><span class="font-semibold text-slate-700">' + escapeHtml(k) + '</span><span class="font-mono-num text-slate-500">' + v + ' (' + pct + '%)</span></div>' +
+        '<div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-indigo-600" style="width:' + pct + '%"></div></div>' +
+      '</div>'
+    );
+  }).join('');
+}
+
+function handleSearch(val) {
+  state.searchQuery = (val || '').toLowerCase().trim();
+  applyFilters();
+  applyKeluarFilters();
+}
+
+function resetFilters() {
+  document.getElementById('filter-status').value = '';
+  document.getElementById('filter-kegiatan').value = '';
+  document.getElementById('filter-tgl-kegiatan').value = '';
+  applyFilters();
+}
+
+function applyFilters() {
+  const fStatus = (document.getElementById('filter-status').value || '').toLowerCase();
+  const fKegiatan = (document.getElementById('filter-kegiatan').value || '').toLowerCase();
+  const fTgl = (document.getElementById('filter-tgl-kegiatan').value || '').trim();
+  const q = state.searchQuery;
+
+  const filtered = state.suratMasuk.filter(r => {
+    if (fStatus && (r.Status || '').toLowerCase() !== fStatus) return false;
+    if (fKegiatan && (r.Kegiatan || '').toLowerCase() !== fKegiatan) return false;
+    if (fTgl && (r.Tgl_Kegiatan || '') !== fTgl) return false;
+    if (q) {
+      const hay = [r.ID_Surat, r.Nomor_Surat, r.Asal_Surat_Institusi, r.Perihal, r.Narahubung, r.Kepada, r.Disposisi].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('count-masuk').textContent = filtered.length;
+  const tbody = document.getElementById('tbody-surat-masuk');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-slate-400">Tidak ada data Surat Masuk yang sesuai filter.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(r => {
+    const idEsc = escapeAttr(r.ID_Surat);
+    const waDigits = (r.No_Narahubung || '').replace(/\D/g, '');
+    const waHtml = waDigits ? '<a href="https://wa.me/' + waDigits + '" target="_blank" rel="noopener noreferrer" class="text-[10.5px] font-mono-num text-emerald-700 hover:underline">' + escapeHtml(r.No_Narahubung) + '</a>' : '';
+
+    const linkBtn = (url, label, cls) => url
+      ? '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold ' + cls + '">' + label + '</a>'
+      : '';
+
+    const attachHtml = [
+      linkBtn(r.Link_Lampiran, 'Surat', 'border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100'),
+      linkBtn(r.Link_Lampiran_Lain, 'Lain', 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'),
+      linkBtn(r.Link_Balasan, 'Balasan', 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100')
+    ].filter(Boolean).join('') || '<span class="text-slate-300">-</span>';
+
+    const dispHtml = r.Disposisi
+      ? '<div class="mt-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10.5px] text-emerald-800 line-clamp-2">' + escapeHtml(r.Disposisi) + '</div>'
+      : '';
+
+    return (
+      '<tr class="hover:bg-indigo-50/70 transition-colors cursor-default">' +
+        '<td class="whitespace-nowrap"><div class="font-mono-num font-bold text-indigo-700">' + escapeHtml(r.ID_Surat) + '</div><div class="text-[10px] text-slate-400 font-mono-num">' + escapeHtml(formatDateId(r.Tanggal_Surat)) + '</div></td>' +
+        '<td>' + badgeHtml(r.Status, getStatusClass(r.Status)) + '</td>' +
+        '<td>' + badgeHtml(r.Kegiatan, getKegiatanClass(r.Kegiatan)) + '</td>' +
+        '<td class="min-w-[160px]"><div class="font-semibold text-slate-800">' + escapeHtml(r.Asal_Surat_Institusi) + '</div><div class="text-[10.5px] font-mono-num text-slate-500">' + escapeHtml(r.Nomor_Surat) + '</div></td>' +
+        '<td class="min-w-[200px] max-w-[280px]"><div class="text-slate-700">' + escapeHtml(r.Perihal) + '</div>' + dispHtml + '</td>' +
+        '<td class="whitespace-nowrap font-mono-num text-slate-700">' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + (r.Tgl_Kegiatan_Selesai && r.Tgl_Kegiatan_Selesai !== r.Tgl_Kegiatan ? '<div class="text-[10px] text-slate-400">s.d. ' + escapeHtml(formatDateId(r.Tgl_Kegiatan_Selesai)) + '</div>' : '') + '</td>' +
+        '<td class="whitespace-nowrap"><div class="font-medium text-slate-700">' + escapeHtml(r.Narahubung || '-') + '</div>' + waHtml + '</td>' +
+        '<td><div class="flex flex-wrap gap-1">' + attachHtml + '</div></td>' +
+        '<td class="text-right whitespace-nowrap">' +
+          '<div class="inline-flex items-center gap-1">' +
+            '<button onclick="editSuratMasuk(\'' + idEsc + '\')" title="Edit" class="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
+            '<button onclick="quickGenerateBalasan(\'' + idEsc + '\')" title="Buat Balasan Docs" class="p-1.5 rounded border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700"><i data-lucide="file-text" class="w-3.5 h-3.5"></i></button>' +
+            '<button onclick="deleteSuratMasuk(\'' + idEsc + '\')" title="Hapus" class="p-1.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+          '</div>' +
+        '</td>' +
+      '</tr>'
+    );
+  }).join('');
+
+  lucide.createIcons();
+}
+
+function resetKeluarFilters() {
+  document.getElementById('filter-keluar-status').value = '';
+  document.getElementById('filter-keluar-kegiatan').value = '';
+  applyKeluarFilters();
+}
+
+function applyKeluarFilters() {
+  const fStatus = (document.getElementById('filter-keluar-status').value || '').toLowerCase();
+  const fKegiatan = (document.getElementById('filter-keluar-kegiatan').value || '').toLowerCase();
+  const q = state.searchQuery;
+
+  const filtered = state.suratKeluar.filter(r => {
+    if (fStatus && (r.Status || '').toLowerCase() !== fStatus) return false;
+    if (fKegiatan && (r.Kegiatan || '').toLowerCase() !== fKegiatan) return false;
+    if (q) {
+      const hay = [r.ID_Surat_Keluar, r.Nomor_Surat, r.Tujuan_Surat, r.Perihal, r.Penandatangan].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  document.getElementById('count-keluar').textContent = filtered.length;
+  const tbody = document.getElementById('tbody-surat-keluar');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400">Tidak ada data Surat Keluar.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(r => {
+    const idEsc = escapeAttr(r.ID_Surat_Keluar);
+    const docBtn = r.Link_Dokumen
+      ? '<a href="' + escapeAttr(r.Link_Dokumen) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 text-[10px] font-semibold">Dokumen</a>'
+      : '<span class="text-slate-300">-</span>';
+
+    return (
+      '<tr class="hover:bg-indigo-50/70 transition-colors cursor-default">' +
+        '<td class="font-mono-num font-bold text-indigo-700 whitespace-nowrap">' + escapeHtml(r.ID_Surat_Keluar) + '</td>' +
+        '<td class="font-mono-num whitespace-nowrap text-slate-700">' + escapeHtml(r.Nomor_Surat) + '</td>' +
+        '<td class="font-mono-num whitespace-nowrap text-slate-600">' + escapeHtml(formatDateId(r.Tanggal_Surat)) + '</td>' +
+        '<td class="font-semibold text-slate-800">' + escapeHtml(r.Tujuan_Surat) + '</td>' +
+        '<td class="max-w-[260px]">' + escapeHtml(r.Perihal) + '</td>' +
+        '<td>' + badgeHtml(r.Kegiatan || '-', getKegiatanClass(r.Kegiatan)) + '</td>' +
+        '<td class="whitespace-nowrap text-slate-600">' + escapeHtml(r.Penandatangan || '-') + '</td>' +
+        '<td>' + badgeHtml(r.Status, getStatusClass(r.Status)) + '</td>' +
+        '<td>' + docBtn + '</td>' +
+        '<td class="text-right whitespace-nowrap">' +
+          '<div class="inline-flex items-center gap-1">' +
+            '<button onclick="editSuratKeluar(\'' + idEsc + '\')" title="Edit" class="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
+            '<button onclick="deleteSuratKeluar(\'' + idEsc + '\')" title="Hapus" class="p-1.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+          '</div>' +
+        '</td>' +
+      '</tr>'
+    );
+  }).join('');
+
+  lucide.createIcons();
+}
+
+// ---------- Modal Surat Masuk ----------
+function openSuratMasukModal(item) {
+  const isEdit = Boolean(item);
+  document.getElementById('modal-masuk-title').textContent = isEdit ? 'Edit Surat Masuk — ' + item.ID_Surat : 'Tambah Surat Masuk Baru';
+  document.getElementById('m-is-edit').value = isEdit ? '1' : '0';
+
+  document.getElementById('m-id').value = isEdit ? item.ID_Surat : predictNextIdMasuk();
+  document.getElementById('m-status').value = isEdit ? item.Status : (state.referensi.Status_Masuk[0] || 'Baru');
+  document.getElementById('m-kegiatan').value = isEdit ? item.Kegiatan : (state.referensi.Kategori_Kegiatan[0] || '');
+  document.getElementById('m-sumber').value = isEdit ? item.Sumber : (state.referensi.Metode_Surat[0] || '');
+  document.getElementById('m-tgl-surat').value = isEdit ? item.Tanggal_Surat : getTodayISO();
+  document.getElementById('m-nomor-surat').value = isEdit ? item.Nomor_Surat : '';
+  document.getElementById('m-asal').value = isEdit ? item.Asal_Surat_Institusi : '';
+  document.getElementById('m-perihal').value = isEdit ? item.Perihal : '';
+  document.getElementById('m-tgl-kegiatan').value = isEdit ? item.Tgl_Kegiatan : '';
+  document.getElementById('m-tgl-selesai').value = isEdit ? item.Tgl_Kegiatan_Selesai : '';
+  document.getElementById('m-narahubung').value = isEdit ? item.Narahubung : '';
+  document.getElementById('m-no-hp').value = isEdit ? item.No_Narahubung : '';
+  document.getElementById('m-nama-ttd').value = isEdit ? item.Nama_Penandatangan : '';
+  document.getElementById('m-jabatan-ttd').value = isEdit ? item.Jabatan_Penandatangan : '';
+  document.getElementById('m-lampiran-link').value = isEdit ? item.Link_Lampiran : '';
+  document.getElementById('m-lampiran-lain-link').value = isEdit ? item.Link_Lampiran_Lain : '';
+  document.getElementById('m-lampiran-file').value = '';
+  document.getElementById('m-lampiran-lain-file').value = '';
+  document.getElementById('m-catatan').value = isEdit ? item.Catatan_Admin : '';
+  document.getElementById('m-disposisi').value = isEdit ? item.Disposisi : '';
+  document.getElementById('m-link-balasan').value = isEdit ? item.Link_Balasan : '';
+  document.getElementById('m-kepada-manual').value = '';
+
+  const openBtn = document.getElementById('m-open-balasan');
+  if (isEdit && item.Link_Balasan) {
+    openBtn.href = item.Link_Balasan;
+    openBtn.classList.remove('hidden');
+  } else {
+    openBtn.classList.add('hidden');
+  }
+
+  renderKepadaCheckboxes(isEdit ? item.Kepada : '');
+  validatePhoneHint(document.getElementById('m-no-hp').value);
+
+  openModal('modal-masuk');
+}
+
+function renderKepadaCheckboxes(csv) {
+  const selected = (csv || '').split(',').map(s => s.trim()).filter(Boolean);
+  const allOptions = [...new Set([...state.referensi.Tujuan_Disposisi, ...selected])];
+  const container = document.getElementById('m-kepada-checks');
+  container.innerHTML = allOptions.map(opt => {
+    const checked = selected.includes(opt) ? 'checked' : '';
+    return (
+      '<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700 cursor-pointer hover:bg-indigo-50">' +
+        '<input type="checkbox" name="m-kepada-opt" value="' + escapeAttr(opt) + '" ' + checked + ' class="accent-indigo-600" />' +
+        '<span>' + escapeHtml(opt) + '</span>' +
+      '</label>'
+    );
+  }).join('');
+}
+
+function addManualKepada() {
+  const input = document.getElementById('m-kepada-manual');
+  const additions = (input.value || '').split(',').map(s => s.trim()).filter(Boolean);
+  if (!additions.length) return;
+  const current = [...document.querySelectorAll('input[name="m-kepada-opt"]:checked')].map(el => el.value);
+  const merged = [...new Set([...current, ...additions])];
+  renderKepadaCheckboxes(merged.join(', '));
+  input.value = '';
+}
+
+function validatePhoneHint(val) {
+  const hint = document.getElementById('m-phone-hint');
+  const digits = (val || '').replace(/\D/g, '');
+  if (!digits) {
+    hint.className = 'text-[10px] text-slate-500 mt-0.5';
+    hint.innerHTML = 'Format internasional diawali angka <strong>6</strong> (tanpa tanda + atau 0 di depan).';
+  } else if (digits.startsWith('6')) {
+    hint.className = 'text-[10px] text-emerald-700 font-semibold mt-0.5';
+    hint.textContent = 'Format valid (diawali angka 6).';
+  } else {
+    hint.className = 'text-[10px] text-amber-700 font-semibold mt-0.5';
+    hint.textContent = 'Disarankan diawali angka 6 (contoh: 62812... atau 6012...).';
+  }
+}
+
+function editSuratMasuk(id) {
+  const found = state.suratMasuk.find(r => r.ID_Surat === id);
+  if (found) openSuratMasukModal(found);
+}
+
+async function submitSuratMasuk(e) {
+  e.preventDefault();
+  const isEdit = document.getElementById('m-is-edit').value === '1';
+  const kepadaChecked = [...document.querySelectorAll('input[name="m-kepada-opt"]:checked')].map(el => el.value);
+
+  const data = {
+    ID_Surat: document.getElementById('m-id').value.trim(),
+    Status: document.getElementById('m-status').value,
+    Kegiatan: document.getElementById('m-kegiatan').value,
+    Tanggal_Surat: document.getElementById('m-tgl-surat').value,
+    Nomor_Surat: document.getElementById('m-nomor-surat').value.trim(),
+    Asal_Surat_Institusi: document.getElementById('m-asal').value.trim(),
+    Perihal: document.getElementById('m-perihal').value.trim(),
+    Tgl_Kegiatan: document.getElementById('m-tgl-kegiatan').value,
+    Tgl_Kegiatan_Selesai: document.getElementById('m-tgl-selesai').value,
+    Narahubung: document.getElementById('m-narahubung').value.trim(),
+    No_Narahubung: document.getElementById('m-no-hp').value.trim(),
+    Nama_Penandatangan: document.getElementById('m-nama-ttd').value.trim(),
+    Jabatan_Penandatangan: document.getElementById('m-jabatan-ttd').value.trim(),
+    Link_Lampiran: document.getElementById('m-lampiran-link').value.trim(),
+    Link_Lampiran_Lain: document.getElementById('m-lampiran-lain-link').value.trim(),
+    Kepada: kepadaChecked.join(', '),
+    Catatan_Admin: document.getElementById('m-catatan').value.trim(),
+    Disposisi: document.getElementById('m-disposisi').value.trim(),
+    Link_Balasan: document.getElementById('m-link-balasan').value.trim(),
+    Sumber: document.getElementById('m-sumber').value,
+    Tanggal_Input: getTodayISO()
+  };
+
+  setLoading(true, 'Menyimpan Surat Masuk & mengunggah lampiran...');
+  try {
+    const f1 = document.getElementById('m-lampiran-file').files[0];
+    const f2 = document.getElementById('m-lampiran-lain-file').files[0];
+    const lampiranFile = f1 ? await fileToBase64(f1) : null;
+    const lampiranLainFile = f2 ? await fileToBase64(f2) : null;
+
+    const res = await apiPost({ action: 'saveSuratMasuk', isEdit, data, lampiranFile, lampiranLainFile });
+    if (!res.success) throw new Error(res.message || 'Gagal menyimpan.');
+
+    closeModal('modal-masuk');
+    showToast('success', 'Berhasil Disimpan', res.message);
+    await refreshAllData();
+  } catch (err) {
+    showToast('error', 'Gagal Menyimpan', err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function deleteSuratMasuk(id) {
+  if (!confirm('Hapus Surat Masuk ' + id + ' dari Google Sheets?')) return;
+  setLoading(true, 'Menghapus ' + id + '...');
+  try {
+    const res = await apiPost({ action: 'deleteSuratMasuk', ID_Surat: id });
+    if (!res.success) throw new Error(res.message);
+    showToast('success', 'Terhapus', res.message);
+    await refreshAllData();
+  } catch (err) {
+    showToast('error', 'Gagal Menghapus', err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function generateBalasanFromModal() {
+  const payload = {
+    action: 'generateBalasanDoc',
+    ID_Surat: document.getElementById('m-id').value.trim(),
+    Kegiatan: document.getElementById('m-kegiatan').value,
+    Tgl_Kegiatan: document.getElementById('m-tgl-kegiatan').value || document.getElementById('m-tgl-surat').value,
+    Asal_Surat_Institusi: document.getElementById('m-asal').value.trim(),
+    Nama_Penandatangan: document.getElementById('m-nama-ttd').value.trim(),
+    Jabatan_Penandatangan: document.getElementById('m-jabatan-ttd').value.trim()
+  };
+  await executeGenerateBalasan(payload, true);
+}
+
+async function quickGenerateBalasan(id) {
+  const item = state.suratMasuk.find(r => r.ID_Surat === id);
+  if (!item) return;
+  await executeGenerateBalasan({
+    action: 'generateBalasanDoc',
+    ID_Surat: item.ID_Surat,
+    Kegiatan: item.Kegiatan,
+    Tgl_Kegiatan: item.Tgl_Kegiatan || item.Tanggal_Surat,
+    Asal_Surat_Institusi: item.Asal_Surat_Institusi,
+    Nama_Penandatangan: item.Nama_Penandatangan,
+    Jabatan_Penandatangan: item.Jabatan_Penandatangan
+  }, false);
+}
+
+async function executeGenerateBalasan(payload, insideModal) {
+  if (!payload.Asal_Surat_Institusi) {
+    showToast('warning', 'Lengkapi Data', 'Isi Asal Surat / Institusi terlebih dahulu.');
+    return;
+  }
+  setLoading(true, 'Membuat salinan Google Docs balasan di Drive...');
+  try {
+    const res = await apiPost(payload);
+    if (!res.success) throw new Error(res.message);
+
+    if (insideModal) {
+      document.getElementById('m-link-balasan').value = res.docUrl;
+      const openBtn = document.getElementById('m-open-balasan');
+      openBtn.href = res.docUrl;
+      openBtn.classList.remove('hidden');
+    } else {
+      await refreshAllData();
+    }
+    showToast('success', 'Dokumen Balasan Dibuat', res.fileName);
+    window.open(res.docUrl, '_blank', 'noopener,noreferrer');
+  } catch (err) {
+    showToast('error', 'Gagal Membuat Docs', err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+// ---------- Modal Surat Keluar ----------
+function openSuratKeluarModal(item) {
+  const isEdit = Boolean(item);
+  document.getElementById('modal-keluar-title').textContent = isEdit ? 'Edit Surat Keluar — ' + item.ID_Surat_Keluar : 'Tambah Surat Keluar';
+  document.getElementById('k-is-edit').value = isEdit ? '1' : '0';
+  document.getElementById('k-id').value = isEdit ? item.ID_Surat_Keluar : 'Otomatis';
+  document.getElementById('k-status').value = isEdit ? item.Status : 'Draf';
+  document.getElementById('k-nomor').value = isEdit ? item.Nomor_Surat : '';
+  document.getElementById('k-tanggal').value = isEdit ? item.Tanggal_Surat : getTodayISO();
+  document.getElementById('k-tujuan').value = isEdit ? item.Tujuan_Surat : '';
+  document.getElementById('k-perihal').value = isEdit ? item.Perihal : '';
+  document.getElementById('k-kegiatan').value = isEdit ? item.Kegiatan : '';
+  document.getElementById('k-ttd').value = isEdit ? item.Penandatangan : 'Kepala Sekolah SIKL';
+  document.getElementById('k-link').value = isEdit ? item.Link_Dokumen : '';
+  document.getElementById('k-catatan').value = isEdit ? item.Catatan : '';
+  openModal('modal-keluar');
+}
+
+function editSuratKeluar(id) {
+  const found = state.suratKeluar.find(r => r.ID_Surat_Keluar === id);
+  if (found) openSuratKeluarModal(found);
+}
+
+async function submitSuratKeluar(e) {
+  e.preventDefault();
+  const isEdit = document.getElementById('k-is-edit').value === '1';
+  const data = {
+    ID_Surat_Keluar: isEdit ? document.getElementById('k-id').value.trim() : '',
+    Nomor_Surat: document.getElementById('k-nomor').value.trim(),
+    Tanggal_Surat: document.getElementById('k-tanggal').value,
+    Tujuan_Surat: document.getElementById('k-tujuan').value.trim(),
+    Perihal: document.getElementById('k-perihal').value.trim(),
+    Kegiatan: document.getElementById('k-kegiatan').value,
+    Penandatangan: document.getElementById('k-ttd').value.trim(),
+    Status: document.getElementById('k-status').value,
+    Link_Dokumen: document.getElementById('k-link').value.trim(),
+    Catatan: document.getElementById('k-catatan').value.trim()
+  };
+
+  setLoading(true, 'Menyimpan Surat Keluar...');
+  try {
+    const res = await apiPost({ action: 'saveSuratKeluar', isEdit, data });
+    if (!res.success) throw new Error(res.message);
+    closeModal('modal-keluar');
+    showToast('success', 'Berhasil Disimpan', res.message);
+    await refreshAllData();
+  } catch (err) {
+    showToast('error', 'Gagal Menyimpan', err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+async function deleteSuratKeluar(id) {
+  if (!confirm('Hapus Surat Keluar ' + id + '?')) return;
+  setLoading(true, 'Menghapus ' + id + '...');
+  try {
+    const res = await apiPost({ action: 'deleteSuratKeluar', ID_Surat_Keluar: id });
+    if (!res.success) throw new Error(res.message);
+    showToast('success', 'Terhapus', res.message);
+    await refreshAllData();
+  } catch (err) {
+    showToast('error', 'Gagal Menghapus', err.message);
+  } finally {
+    setLoading(false);
+  }
+}
+
+// ---------- Helpers ----------
+function predictNextIdMasuk() {
+  const prefix = (state.pengaturan.PREFIX_ID_MASUK || 'SIKL-') + String(new Date().getFullYear()).slice(-2);
+  let max = 0;
+  state.suratMasuk.forEach(r => {
+    const id = String(r.ID_Surat || '');
+    if (id.startsWith(prefix)) {
+      const n = parseInt(id.slice(prefix.length), 10);
+      if (!isNaN(n) && n > max) max = n;
+    }
+  });
+  return prefix + String(max + 1).padStart(3, '0');
+}
+
+function getTodayISO() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+function formatDateId(dateStr) {
+  if (!dateStr) return '-';
+  const p = String(dateStr).split('T')[0].split('-');
+  if (p.length !== 3) return dateStr;
+  const m = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  return p[2] + ' ' + (m[parseInt(p[1], 10) - 1] || p[1]) + ' ' + p[0];
+}
+
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve({ name: file.name, mimeType: file.type || 'application/octet-stream', base64: reader.result });
+    reader.onerror = () => reject(new Error('Gagal membaca file ' + file.name));
+    reader.readAsDataURL(file);
+  });
+}
+
+function badgeHtml(label, cls) {
+  return '<span class="sikl-badge ' + cls + '">' + escapeHtml(label || '-') + '</span>';
+}
+
+function getStatusClass(s) {
+  const k = (s || '').toLowerCase();
+  if (k === 'baru') return 'bg-sky-50 text-sky-700 border-sky-200';
+  if (k === 'proses' || k === 'menunggu ttd') return 'bg-amber-50 text-amber-700 border-amber-200';
+  if (k === 'terkirim') return 'bg-indigo-50 text-indigo-700 border-indigo-200';
+  if (k === 'selesai' || k === 'terlaksana') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  if (k === 'dibatalkan' || k === 'terlewat') return 'bg-rose-50 text-rose-700 border-rose-200';
+  return 'bg-slate-100 text-slate-600 border-slate-200';
+}
+
+function getKegiatanClass(k) {
+  const v = (k || '').toLowerCase();
+  if (v === 'kkn') return 'bg-violet-50 text-violet-700 border-violet-200';
+  if (v === 'kunjungan') return 'bg-cyan-50 text-cyan-700 border-cyan-200';
+  if (v === 'penelitian') return 'bg-teal-50 text-teal-700 border-teal-200';
+  if (v === 'peringatan') return 'bg-orange-50 text-orange-700 border-orange-200';
+  if (v === 'pkm') return 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200';
+  if (v === 'ppl') return 'bg-blue-50 text-blue-700 border-blue-200';
+  if (v === 'undangan') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  return 'bg-slate-100 text-slate-600 border-slate-200';
+}
+
+function openModal(id) {
+  const el = document.getElementById(id);
+  el.classList.remove('hidden');
+  el.classList.add('flex');
+  lucide.createIcons();
+}
+
+function closeModal(id) {
+  const el = document.getElementById(id);
+  el.classList.add('hidden');
+  el.classList.remove('flex');
+}
+
+function setLoading(show, text) {
+  const ov = document.getElementById('loading-overlay');
+  document.getElementById('loading-text').textContent = text || 'Memproses...';
+  ov.classList.toggle('hidden', !show);
+  ov.classList.toggle('flex', show);
+}
+
+function showToast(type, title, message) {
+  const box = document.getElementById('toast-container');
+  const styles = {
+    success: 'bg-emerald-950 border-emerald-700 text-emerald-50',
+    error: 'bg-rose-950 border-rose-700 text-rose-50',
+    warning: 'bg-amber-950 border-amber-700 text-amber-50',
+    info: 'bg-slate-900 border-indigo-600 text-white'
+  };
+  const item = document.createElement('div');
+  item.className = 'toast-item pointer-events-auto border rounded-lg shadow-lg px-3.5 py-2.5 ' + (styles[type] || styles.info);
+  item.innerHTML = '<div class="text-[12px] font-bold">' + escapeHtml(title) + '</div>' + (message ? '<div class="text-[11px] opacity-90 mt-0.5">' + escapeHtml(message) + '</div>' : '');
+  box.appendChild(item);
+  setTimeout(() => {
+    item.style.opacity = '0';
+    item.style.transition = 'opacity 0.25s ease';
+    setTimeout(() => item.remove(), 260);
+  }, 4200);
+}
+
+function escapeHtml(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function escapeAttr(str) {
+  return escapeHtml(str).replace(/'/g, '&#39;');
+}
