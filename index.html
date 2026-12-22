@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex overflow-x-hidden">
 
@@ -59,8 +59,8 @@
 
     <!-- Footer Sidebar -->
     <div class="p-3 border-t border-white/10 sidebar-footer-text">
-      <div class="text-[10px] font-semibold text-indigo-200/80 uppercase tracking-wider mb-1">Database Terhubung</div>
-      <div class="text-[11px] text-slate-300 truncate">Google Sheets &amp; Drive</div>
+      <div class="text-[10px] font-semibold text-indigo-200/80 uppercase tracking-wider mb-1">Status Koneksi</div>
+      <div class="text-[11px] text-slate-300 truncate">Arsip Terhubung</div>
       <button onclick="refreshAllData()" class="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-md bg-white/10 hover:bg-white/20 text-[11px] font-medium text-white transition-colors">
         <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
         <span>Muat Ulang Data</span>
@@ -137,9 +137,9 @@
 
       <!-- VIEW: DASHBOARD -->
       <section id="view-dashboard" class="space-y-3.5">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
-          <!-- Daftar Surat Baru Menunggu Disposisi Pimpinan -->
-          <div class="lg:col-span-2 bg-white border border-slate-200 rounded-lg overflow-hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-[1fr_210px] gap-3.5 items-start">
+          <!-- Daftar Surat Baru Menunggu Disposisi Pimpinan (3 Kolom 1 Baris) -->
+          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden min-w-0">
             <div class="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <h2 class="text-[13px] font-bold text-slate-900 truncate">Surat Baru Menunggu Disposisi Pimpinan</h2>
@@ -147,13 +147,17 @@
               </div>
               <button onclick="switchPage('surat-masuk')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 whitespace-nowrap">Lihat Semua</button>
             </div>
+            <div class="hidden lg:grid lg:grid-cols-[minmax(250px,0.9fr)_minmax(380px,1.5fr)] bg-gradient-to-r from-slate-800 to-indigo-900 text-slate-100 text-[10px] font-bold uppercase tracking-wider">
+              <div class="px-3.5 py-2 border-r border-white/10">1. Data Surat</div>
+              <div class="px-3.5 py-2">2. Catatan Admin &amp; Disposisi Pimpinan</div>
+            </div>
             <div id="dashboard-pending-list" class="divide-y divide-slate-200"></div>
           </div>
 
-          <!-- Distribusi Kegiatan -->
-          <div class="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3 h-fit">
-            <h2 class="text-[13px] font-bold text-slate-900">Distribusi Kategori Kegiatan</h2>
-            <div id="dashboard-category-bars" class="space-y-2.5"></div>
+          <!-- Distribusi Kegiatan (Ringkas) -->
+          <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5 h-fit">
+            <h2 class="text-[12.5px] font-bold text-slate-900">Kategori Kegiatan</h2>
+            <div id="dashboard-category-bars" class="space-y-2"></div>
           </div>
         </div>
       </section>
@@ -174,9 +178,29 @@
               <option value="">Semua Kegiatan</option>
             </select>
           </div>
-          <div class="min-w-[160px]">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tanggal Awal Kegiatan</label>
-            <input id="filter-tgl-kegiatan" type="date" onchange="applyFilters()" class="sikl-input py-1.5 text-[12px]" />
+          <div class="min-w-[135px]">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bulan Kegiatan</label>
+            <select id="filter-bulan-kegiatan" onchange="applyFilters()" class="sikl-select py-1.5 text-[12px]">
+              <option value="">Semua Bulan</option>
+              <option value="01">Januari</option>
+              <option value="02">Februari</option>
+              <option value="03">Maret</option>
+              <option value="04">April</option>
+              <option value="05">Mei</option>
+              <option value="06">Juni</option>
+              <option value="07">Juli</option>
+              <option value="08">Agustus</option>
+              <option value="09">September</option>
+              <option value="10">Oktober</option>
+              <option value="11">November</option>
+              <option value="12">Desember</option>
+            </select>
+          </div>
+          <div class="min-w-[115px]">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tahun</label>
+            <select id="filter-tahun-kegiatan" onchange="applyFilters()" class="sikl-select py-1.5 text-[12px]">
+              <option value="">Semua Tahun</option>
+            </select>
           </div>
           <button onclick="resetFilters()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[12px] font-medium text-slate-700 transition-colors">
             <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
@@ -199,7 +223,7 @@
                   <th>Kegiatan</th>
                   <th>Asal Surat / Institusi</th>
                   <th>Perihal</th>
-                  <th>Tgl Kegiatan Awal</th>
+                  <th>Tanggal Kegiatan</th>
                   <th>Lampiran</th>
                   <th>Catatan Admin</th>
                   <th class="min-w-[270px]">Disposisi Pimpinan</th>
@@ -550,6 +574,6 @@
   <!-- Toast Stack -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
