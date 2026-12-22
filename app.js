@@ -304,6 +304,19 @@ function renderDashboard() {
         return '<button type="button" data-qd-kepada="' + idx + '" data-val="' + escapeAttr(opt) + '" onclick="toggleQuickKepada(this)" class="px-2 py-0.5 rounded-full border text-[10.5px] font-semibold transition-colors ' + cls + '">' + escapeHtml(opt) + '</button>';
       }).join('');
 
+      const lampiranBar =
+        '<div class="flex flex-wrap items-center gap-2">' +
+          (r.Link_Lampiran
+            ? '<a href="' + escapeAttr(r.Link_Lampiran) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11.5px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i><span>Buka Lampiran Surat</span></a>'
+            : '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 text-[11px]"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Belum ada lampiran surat</span></span>') +
+          (r.Link_Lampiran_Lain
+            ? '<a href="' + escapeAttr(r.Link_Lampiran_Lain) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11.5px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i><span>Lampiran Lain</span></a>'
+            : '') +
+          (r.Link_Balasan
+            ? '<a href="' + escapeAttr(r.Link_Balasan) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11.5px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i><span>Surat Balasan</span></a>'
+            : '') +
+        '</div>';
+
       return (
         '<div class="p-3.5 space-y-2.5 hover:bg-slate-50/70 transition-colors">' +
           '<div class="flex flex-wrap items-start justify-between gap-2">' +
@@ -323,6 +336,7 @@ function renderDashboard() {
               '<button type="button" onclick="editSuratMasuk(\'' + idEsc + '\')" title="Edit Lengkap" class="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
             '</div>' +
           '</div>' +
+          lampiranBar +
           '<div class="rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 space-y-2">' +
             '<label class="block text-[11px] font-bold text-emerald-800">Isi Cepat Disposisi Pimpinan</label>' +
             '<textarea id="qd-text-' + idx + '" rows="3" class="sikl-textarea bg-white border-emerald-300 text-[12.5px] min-h-[76px]" placeholder="Tulis arahan / instruksi disposisi Kepala Sekolah..."></textarea>' +
@@ -770,8 +784,14 @@ async function generateBalasanFromModal() {
     action: 'generateBalasanDoc',
     ID_Surat: document.getElementById('m-id').value.trim(),
     Kegiatan: document.getElementById('m-kegiatan').value,
+    Nomor_Surat: document.getElementById('m-nomor-surat').value.trim(),
+    Perihal: document.getElementById('m-perihal').value.trim(),
+    Tanggal_Surat: document.getElementById('m-tgl-surat').value,
     Tgl_Kegiatan: document.getElementById('m-tgl-kegiatan').value || document.getElementById('m-tgl-surat').value,
+    Tgl_Kegiatan_Selesai: document.getElementById('m-tgl-selesai').value,
     Asal_Surat_Institusi: document.getElementById('m-asal').value.trim(),
+    Narahubung: document.getElementById('m-narahubung').value.trim(),
+    No_Narahubung: document.getElementById('m-no-hp').value.trim(),
     Nama_Penandatangan: document.getElementById('m-nama-ttd').value.trim(),
     Jabatan_Penandatangan: document.getElementById('m-jabatan-ttd').value.trim()
   };
@@ -785,8 +805,14 @@ async function quickGenerateBalasan(id) {
     action: 'generateBalasanDoc',
     ID_Surat: item.ID_Surat,
     Kegiatan: item.Kegiatan,
+    Nomor_Surat: item.Nomor_Surat,
+    Perihal: item.Perihal,
+    Tanggal_Surat: item.Tanggal_Surat,
     Tgl_Kegiatan: item.Tgl_Kegiatan || item.Tanggal_Surat,
+    Tgl_Kegiatan_Selesai: item.Tgl_Kegiatan_Selesai,
     Asal_Surat_Institusi: item.Asal_Surat_Institusi,
+    Narahubung: item.Narahubung,
+    No_Narahubung: item.No_Narahubung,
     Nama_Penandatangan: item.Nama_Penandatangan,
     Jabatan_Penandatangan: item.Jabatan_Penandatangan
   }, false);
