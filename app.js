@@ -65,15 +65,28 @@ async function apiPost(payload) {
   if (!isApiConfigured()) {
     throw new Error('API_URL belum dikonfigurasi. Buka menu Pengaturan untuk mengisi URL Web App.');
   }
-  const res = await fetch(state.apiUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload),
-    redirect: 'follow'
-  });
+  let res;
+  try {
+    res = await fetch(state.apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow'
+    });
+  } catch (err) {
+    const msg = (err && err.message) ? err.message : String(err);
+    if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+      throw new Error('Redirect ke Login Google / CORS diblokir. Pastikan Deploy Web App → Who has access: "Anyone" (Siapa saja).');
+    }
+    throw err;
+  }
   if (!res.ok) throw new Error('HTTP ' + res.status + ' dari Google Apps Script');
   const txt = await res.text();
-  return JSON.parse(txt);
+  try {
+    return JSON.parse(txt);
+  } catch {
+    throw new Error('Respon bukan JSON valid (kemungkinan redirect ke Login Google). Set "Who has access" = "Anyone".');
+  }
 }
 
 function apiJsonp(action) {
@@ -261,20 +274,69 @@ function renderAll() {
 }
 
 function renderDashboard() {
-  const recentBody = document.getElementById('dashboard-recent-body');
-  const recent = state.suratMasuk.slice(0, 6);
-  if (!recent.length) {
-    recentBody.innerHTML = '<tr><td colspan="5" class="text-center py-6 text-slate-400">Belum ada data surat masuk.</td></tr>';
+  const pendingContainer = document.getElementById('dashboard-pending-list');
+  const countBadge = document.getElementById('dashboard-pending-count');
+  const pending = state.suratMasuk.filter(r =>
+    String(r.Status || '').trim().toLowerCase() === 'baru' &&
+    !String(r.Disposisi || '').trim()
+  );
+
+  if (countBadge) countBadge.textContent = pending.length;
+
+  if (!pending.length) {
+    pendingContainer.innerHTML =
+      '<div class="py-10 px-4 text-center">' +
+        '<div class="text-[13px] font-bold text-slate-800">Semua Surat Baru Sudah Didisposisi</div>' +
+        '<div class="text-[11.5px] text-slate-500 mt-1">Tidak ada surat berstatus Baru dengan Disposisi Pimpinan kosong saat ini.</div>' +
+      '</div>';
   } else {
-    recentBody.innerHTML = recent.map(r => (
-      '<tr class="hover:bg-indigo-50/70 transition-colors cursor-default">' +
-        '<td class="font-mono-num font-semibold text-indigo-700 whitespace-nowrap">' + escapeHtml(r.ID_Surat) + '</td>' +
-        '<td><div class="font-semibold text-slate-800">' + escapeHtml(r.Asal_Surat_Institusi) + '</div><div class="text-[11px] text-slate-500 line-clamp-1">' + escapeHtml(r.Perihal) + '</div></td>' +
-        '<td>' + badgeHtml(r.Kegiatan, getKegiatanClass(r.Kegiatan)) + '</td>' +
-        '<td class="font-mono-num whitespace-nowrap text-slate-600">' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + '</td>' +
-        '<td>' + badgeHtml(r.Status, getStatusClass(r.Status)) + '</td>' +
-      '</tr>'
-    )).join('');
+    pendingContainer.innerHTML = pending.map((r, idx) => {
+      const idEsc = escapeAttr(r.ID_Surat);
+      const selectedKepada = (r.Kepada || '').split(',').map(s => s.trim()).filter(Boolean);
+      const kepadaChips = (state.referensi.Tujuan_Disposisi || []).map(opt => {
+        const isSel = selectedKepada.includes(opt);
+        const cls = isSel
+          ? 'bg-emerald-600 border-emerald-600 text-white'
+          : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50';
+        return '<button type="button" data-qd-kepada="' + idx + '" data-val="' + escapeAttr(opt) + '" onclick="toggleQuickKepada(this)" class="px-2 py-0.5 rounded-full border text-[10.5px] font-semibold transition-colors ' + cls + '">' + escapeHtml(opt) + '</button>';
+      }).join('');
+
+      return (
+        '<div class="p-3.5 space-y-2.5 hover:bg-slate-50/70 transition-colors">' +
+          '<div class="flex flex-wrap items-start justify-between gap-2">' +
+            '<div class="min-w-0 flex-1">' +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<span class="font-mono-num font-bold text-blue-700 text-[12px]">' + escapeHtml(r.ID_Surat) + '</span>' +
+                badgeHtml(r.Status, getStatusClass(r.Status)) +
+                badgeHtml(r.Kegiatan, getKegiatanClass(r.Kegiatan)) +
+                (r.Tgl_Kegiatan ? '<span class="text-[10.5px] font-mono-num text-slate-500">• ' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + '</span>' : '') +
+              '</div>' +
+              '<div class="font-bold text-slate-900 text-[13px] mt-1">' + escapeHtml(r.Asal_Surat_Institusi) + '</div>' +
+              '<div class="text-[12px] text-slate-600">' + escapeHtml(r.Perihal) + '</div>' +
+              (r.Catatan_Admin ? '<div class="text-[11px] text-slate-500 mt-0.5">Catatan Admin: ' + escapeHtml(r.Catatan_Admin) + '</div>' : '') +
+            '</div>' +
+            '<div class="flex items-center gap-1 shrink-0">' +
+              '<button type="button" onclick="viewSuratMasuk(\'' + idEsc + '\')" title="Lihat Ringkasan" class="p-1.5 rounded border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>' +
+              '<button type="button" onclick="editSuratMasuk(\'' + idEsc + '\')" title="Edit Lengkap" class="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 space-y-2">' +
+            '<label class="block text-[11px] font-bold text-emerald-800">Isi Cepat Disposisi Pimpinan</label>' +
+            '<textarea id="qd-text-' + idx + '" rows="3" class="sikl-textarea bg-white border-emerald-300 text-[12.5px] min-h-[76px]" placeholder="Tulis arahan / instruksi disposisi Kepala Sekolah..."></textarea>' +
+            '<div class="flex flex-wrap items-center justify-between gap-2">' +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<span class="text-[10.5px] font-semibold text-emerald-800 mr-0.5">Kepada:</span>' +
+                kepadaChips +
+              '</div>' +
+              '<button type="button" onclick="saveQuickDisposisi(\'' + idEsc + '\', ' + idx + ')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11.5px] font-semibold transition-colors whitespace-nowrap">' +
+                '<i data-lucide="check" class="w-3.5 h-3.5"></i>' +
+                '<span>Simpan Disposisi</span>' +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
   }
 
   // Category distribution bars
@@ -294,6 +356,49 @@ function renderDashboard() {
       '</div>'
     );
   }).join('');
+}
+
+function toggleQuickKepada(btn) {
+  const isSel = btn.classList.contains('bg-emerald-600');
+  if (isSel) {
+    btn.classList.remove('bg-emerald-600', 'border-emerald-600', 'text-white');
+    btn.classList.add('bg-white', 'border-slate-300', 'text-slate-600');
+  } else {
+    btn.classList.remove('bg-white', 'border-slate-300', 'text-slate-600');
+    btn.classList.add('bg-emerald-600', 'border-emerald-600', 'text-white');
+  }
+}
+
+async function saveQuickDisposisi(id, idx) {
+  const item = state.suratMasuk.find(r => r.ID_Surat === id);
+  if (!item) return;
+  const textarea = document.getElementById('qd-text-' + idx);
+  const disposisiText = (textarea ? textarea.value : '').trim();
+  if (!disposisiText) {
+    showToast('warning', 'Disposisi Kosong', 'Isi arahan Disposisi Pimpinan terlebih dahulu.');
+    return;
+  }
+  const selectedKepada = [...document.querySelectorAll('button[data-qd-kepada="' + idx + '"].bg-emerald-600')]
+    .map(b => b.getAttribute('data-val'))
+    .filter(Boolean);
+
+  const updated = Object.assign({}, item, {
+    Disposisi: disposisiText,
+    Kepada: selectedKepada.length ? selectedKepada.join(', ') : (item.Kepada || ''),
+    Status: 'Proses'
+  });
+
+  setLoading(true, 'Menyimpan disposisi ' + id + '...');
+  try {
+    const res = await apiPost({ action: 'saveSuratMasuk', isEdit: true, data: updated, lampiranFile: null, lampiranLainFile: null });
+    if (!res.success) throw new Error(res.message || 'Gagal menyimpan disposisi.');
+    showToast('success', 'Disposisi Disimpan', id + ' diperbarui ke status Proses.');
+    await refreshAllData();
+  } catch (err) {
+    showToast('error', 'Gagal Menyimpan', err.message);
+  } finally {
+    setLoading(false);
+  }
 }
 
 function handleSearch(val) {
@@ -329,15 +434,12 @@ function applyFilters() {
   document.getElementById('count-masuk').textContent = filtered.length;
   const tbody = document.getElementById('tbody-surat-masuk');
   if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-slate-400">Tidak ada data Surat Masuk yang sesuai filter.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400">Tidak ada data Surat Masuk yang sesuai filter.</td></tr>';
     return;
   }
 
   tbody.innerHTML = filtered.map(r => {
     const idEsc = escapeAttr(r.ID_Surat);
-    const waDigits = (r.No_Narahubung || '').replace(/\D/g, '');
-    const waHtml = waDigits ? '<a href="https://wa.me/' + waDigits + '" target="_blank" rel="noopener noreferrer" class="text-[10.5px] font-mono-num text-emerald-700 hover:underline">' + escapeHtml(r.No_Narahubung) + '</a>' : '';
-
     const linkBtn = (url, label, cls) => url
       ? '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold ' + cls + '">' + label + '</a>'
       : '';
@@ -349,31 +451,105 @@ function applyFilters() {
     ].filter(Boolean).join('') || '<span class="text-slate-300">-</span>';
 
     const dispHtml = r.Disposisi
-      ? '<div class="mt-1 px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-[10.5px] text-emerald-800 line-clamp-2">' + escapeHtml(r.Disposisi) + '</div>'
-      : '';
+      ? '<div class="px-2.5 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-[12px] text-emerald-900 leading-relaxed whitespace-pre-wrap">' + escapeHtml(r.Disposisi) + '</div>'
+      : '<span class="text-[11px] italic text-amber-700">Belum diisi pimpinan</span>';
 
     return (
       '<tr class="hover:bg-indigo-50/70 transition-colors cursor-default">' +
-        '<td class="whitespace-nowrap"><div class="font-mono-num font-bold text-indigo-700">' + escapeHtml(r.ID_Surat) + '</div><div class="text-[10px] text-slate-400 font-mono-num">' + escapeHtml(formatDateId(r.Tanggal_Surat)) + '</div></td>' +
-        '<td>' + badgeHtml(r.Status, getStatusClass(r.Status)) + '</td>' +
-        '<td>' + badgeHtml(r.Kegiatan, getKegiatanClass(r.Kegiatan)) + '</td>' +
-        '<td class="min-w-[160px]"><div class="font-semibold text-slate-800">' + escapeHtml(r.Asal_Surat_Institusi) + '</div><div class="text-[10.5px] font-mono-num text-slate-500">' + escapeHtml(r.Nomor_Surat) + '</div></td>' +
-        '<td class="min-w-[200px] max-w-[280px]"><div class="text-slate-700">' + escapeHtml(r.Perihal) + '</div>' + dispHtml + '</td>' +
-        '<td class="whitespace-nowrap font-mono-num text-slate-700">' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + (r.Tgl_Kegiatan_Selesai && r.Tgl_Kegiatan_Selesai !== r.Tgl_Kegiatan ? '<div class="text-[10px] text-slate-400">s.d. ' + escapeHtml(formatDateId(r.Tgl_Kegiatan_Selesai)) + '</div>' : '') + '</td>' +
-        '<td class="whitespace-nowrap"><div class="font-medium text-slate-700">' + escapeHtml(r.Narahubung || '-') + '</div>' + waHtml + '</td>' +
-        '<td><div class="flex flex-wrap gap-1">' + attachHtml + '</div></td>' +
-        '<td class="text-right whitespace-nowrap">' +
+        '<td class="whitespace-nowrap font-mono-num font-bold text-indigo-700">' + escapeHtml(r.ID_Surat) + '</td>' +
+        '<td class="text-center whitespace-nowrap">' +
           '<div class="inline-flex items-center gap-1">' +
+            '<button onclick="viewSuratMasuk(\'' + idEsc + '\')" title="Lihat Detail" class="p-1.5 rounded border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>' +
             '<button onclick="editSuratMasuk(\'' + idEsc + '\')" title="Edit" class="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
             '<button onclick="quickGenerateBalasan(\'' + idEsc + '\')" title="Buat Balasan Docs" class="p-1.5 rounded border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700"><i data-lucide="file-text" class="w-3.5 h-3.5"></i></button>' +
             '<button onclick="deleteSuratMasuk(\'' + idEsc + '\')" title="Hapus" class="p-1.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
           '</div>' +
         '</td>' +
+        '<td>' + badgeHtml(r.Status, getStatusClass(r.Status)) + '</td>' +
+        '<td>' + badgeHtml(r.Kegiatan, getKegiatanClass(r.Kegiatan)) + '</td>' +
+        '<td class="min-w-[165px] font-semibold text-slate-800">' + escapeHtml(r.Asal_Surat_Institusi) + '</td>' +
+        '<td class="min-w-[190px] max-w-[260px] text-slate-700">' + escapeHtml(r.Perihal) + '</td>' +
+        '<td class="whitespace-nowrap font-mono-num text-slate-700">' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + '</td>' +
+        '<td><div class="flex flex-wrap gap-1">' + attachHtml + '</div></td>' +
+        '<td class="min-w-[140px] max-w-[200px] text-slate-600">' + escapeHtml(r.Catatan_Admin || '-') + '</td>' +
+        '<td class="min-w-[270px] max-w-[360px]">' + dispHtml + '</td>' +
       '</tr>'
     );
   }).join('');
 
   lucide.createIcons();
+}
+
+function viewSuratMasuk(id) {
+  const r = state.suratMasuk.find(item => item.ID_Surat === id);
+  if (!r) return;
+
+  const slot = (url, label) => url
+    ? '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-blue-500 text-blue-600 hover:bg-blue-50 text-[12px] font-semibold transition-colors w-full">' +
+        '<i data-lucide="paperclip" class="w-3.5 h-3.5"></i><span>' + escapeHtml(label) + '</span></a>'
+    : '<div class="text-[11.5px] text-slate-400 py-2">Tidak ada ' + escapeHtml(label.toLowerCase()) + '</div>';
+
+  const body = document.getElementById('detail-masuk-body');
+  const kontak = (r.Narahubung || '-') + ' (' + (r.No_Narahubung || '-') + ')';
+  const waDigits = (r.No_Narahubung || '').replace(/\D/g, '');
+  const kontakHtml = waDigits
+    ? '<a href="https://wa.me/' + waDigits + '" target="_blank" rel="noopener noreferrer" class="text-slate-800 hover:text-emerald-700 hover:underline">' + escapeHtml(kontak) + '</a>'
+    : escapeHtml(kontak);
+
+  const dispHtml = r.Disposisi
+    ? '<div class="rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-[13px] font-semibold text-emerald-950 whitespace-pre-wrap leading-relaxed">' + escapeHtml(r.Disposisi) + '</div>'
+    : '<div class="rounded-md border border-emerald-200 bg-emerald-50/40 px-3 py-2.5 text-[12.5px] italic text-slate-500">Belum ada disposisi pimpinan.</div>';
+
+  body.innerHTML =
+    '<div class="flex items-start justify-between gap-3">' +
+      '<div class="min-w-0">' +
+        '<div class="text-[16px] font-extrabold text-blue-600 leading-snug">' + escapeHtml(r.ID_Surat) + ' - ' + escapeHtml(r.Asal_Surat_Institusi || '-') + '</div>' +
+        '<div class="text-[12px] text-slate-500 mt-0.5">Kegiatan: ' + escapeHtml(r.Kegiatan || '-') + ' | Metode: ' + escapeHtml(r.Sumber || '-') + '</div>' +
+      '</div>' +
+      '<div class="shrink-0">' + badgeHtml(r.Status, getStatusClass(r.Status)) + '</div>' +
+    '</div>' +
+
+    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">' +
+      '<div><div class="text-[11.5px] font-medium text-slate-500">Nomor Surat</div><div class="text-[13px] text-slate-800 mt-0.5 break-words">' + escapeHtml(r.Nomor_Surat || '-') + '</div></div>' +
+      '<div><div class="text-[11.5px] font-medium text-slate-500">Tanggal Surat</div><div class="text-[13px] text-slate-800 font-mono-num mt-0.5">' + escapeHtml(r.Tanggal_Surat || '-') + '</div></div>' +
+    '</div>' +
+
+    '<div>' +
+      '<div class="text-[11.5px] font-medium text-slate-500 mb-1">Perihal Surat</div>' +
+      '<div class="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-[13px] text-slate-800">' + escapeHtml(r.Perihal || '-') + '</div>' +
+    '</div>' +
+
+    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">' +
+      '<div><div class="text-[11.5px] font-medium text-slate-500">Tanggal Kegiatan</div><div class="text-[13px] text-slate-800 font-mono-num mt-0.5">' + escapeHtml(r.Tgl_Kegiatan || '-') + (r.Tgl_Kegiatan_Selesai && r.Tgl_Kegiatan_Selesai !== r.Tgl_Kegiatan ? ' s.d. ' + escapeHtml(r.Tgl_Kegiatan_Selesai) : '') + '</div></div>' +
+      '<div><div class="text-[11.5px] font-medium text-slate-500">Narahubung &amp; No HP</div><div class="text-[13px] mt-0.5">' + kontakHtml + '</div></div>' +
+    '</div>' +
+
+    '<div>' +
+      '<div class="text-[12px] font-semibold text-emerald-700 mb-1">Disposisi Pimpinan</div>' +
+      dispHtml +
+    '</div>' +
+
+    '<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-3 border-b border-slate-200">' +
+      '<div><div class="text-[11.5px] font-medium text-slate-500">Tujuan Disposisi (Kepada)</div><div class="text-[13px] font-medium text-slate-800 mt-0.5">' + escapeHtml(r.Kepada || '-') + '</div></div>' +
+      '<div><div class="text-[11.5px] font-medium text-slate-500">Catatan Admin</div><div class="text-[13px] text-slate-800 mt-0.5">' + escapeHtml(r.Catatan_Admin || '-') + '</div></div>' +
+    '</div>' +
+
+    '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">' +
+      slot(r.Link_Lampiran, 'Lampiran Surat') +
+      slot(r.Link_Lampiran_Lain, 'Lampiran lain') +
+      slot(r.Link_Balasan, 'Surat balasan') +
+    '</div>';
+
+  document.getElementById('detail-btn-edit').onclick = () => {
+    closeModal('modal-detail-masuk');
+    editSuratMasuk(r.ID_Surat);
+  };
+  document.getElementById('detail-btn-balasan').onclick = () => {
+    closeModal('modal-detail-masuk');
+    quickGenerateBalasan(r.ID_Surat);
+  };
+
+  openModal('modal-detail-masuk');
 }
 
 function resetKeluarFilters() {
