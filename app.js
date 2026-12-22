@@ -178,7 +178,7 @@ function toggleSidebar() {
   const collapsed = sb.classList.toggle('collapsed');
   const icon = document.getElementById('sidebar-toggle-icon');
   if (icon) {
-    icon.setAttribute('data-lucide', collapsed ? 'panel-left-open' : 'panel-left-close');
+    icon.setAttribute('data-lucide', collapsed ? 'chevron-right' : 'chevron-left');
     lucide.createIcons();
   }
 }
@@ -1033,8 +1033,8 @@ function showToast(type, title, message) {
     info: 'bg-slate-900 border-indigo-600 text-white'
   };
   const item = document.createElement('div');
-  item.className = 'toast-item pointer-events-auto border rounded-lg shadow-lg px-3.5 py-2.5 ' + (styles[type] || styles.info);
-  item.innerHTML = '<div class="text-[12px] font-bold">' + escapeHtml(title) + '</div>' + (message ? '<div class="text-[11px] opacity-90 mt-0.5">' + escapeHtml(message) + '</div>' : '');
+  item.className = 'toast-item pointer-events-auto border rounded-xl shadow-2xl px-4 py-3.5 max-w-md w-full ' + (styles[type] || styles.info);
+  item.innerHTML = '<div class="text-[13px] font-bold leading-tight">' + escapeHtml(title) + '</div>' + (message ? '<div class="text-[12px] opacity-90 mt-1 leading-snug">' + escapeHtml(message) + '</div>' : '');
   box.appendChild(item);
   setTimeout(() => {
     item.style.opacity = '0';
