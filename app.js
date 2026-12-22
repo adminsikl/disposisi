@@ -126,7 +126,7 @@ async function refreshAllData() {
     return;
   }
 
-  setLoading(true, 'Menyinkronkan data dari Google Sheets...');
+  setLoading(true, 'Menyinkronkan data...');
   try {
     let data;
     try {
@@ -236,6 +236,15 @@ function populateStaticSelects() {
   fillSelect('filter-kegiatan', state.referensi.Kategori_Kegiatan, 'Semua Kegiatan');
   fillSelect('filter-keluar-kegiatan', state.referensi.Kategori_Kegiatan, 'Semua Kegiatan');
 
+  // Dynamic Tahun dropdown
+  const nowYear = new Date().getFullYear();
+  const yearSet = new Set([String(nowYear), String(nowYear + 1)]);
+  (state.suratMasuk || []).forEach(r => {
+    const y = String(r.Tgl_Kegiatan || '').split('-')[0];
+    if (/^\d{4}$/.test(y)) yearSet.add(y);
+  });
+  fillSelect('filter-tahun-kegiatan', Array.from(yearSet).sort(), 'Semua Tahun');
+
   fillSelect('m-status', state.referensi.Status_Masuk);
   fillSelect('m-kegiatan', state.referensi.Kategori_Kegiatan);
   fillSelect('m-sumber', state.referensi.Metode_Surat);
@@ -305,50 +314,58 @@ function renderDashboard() {
       }).join('');
 
       const lampiranBar =
-        '<div class="flex flex-wrap items-center gap-2">' +
+        '<div class="flex flex-wrap items-center gap-1.5 pt-0.5">' +
           (r.Link_Lampiran
-            ? '<a href="' + escapeAttr(r.Link_Lampiran) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11.5px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i><span>Buka Lampiran Surat</span></a>'
-            : '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-slate-400 text-[11px]"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Belum ada lampiran surat</span></span>') +
+            ? '<a href="' + escapeAttr(r.Link_Lampiran) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Lampiran Surat</span></a>'
+            : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-slate-400 text-[10.5px]"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Belum ada lampiran</span></span>') +
           (r.Link_Lampiran_Lain
-            ? '<a href="' + escapeAttr(r.Link_Lampiran_Lain) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11.5px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i><span>Lampiran Lain</span></a>'
+            ? '<a href="' + escapeAttr(r.Link_Lampiran_Lain) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Lain</span></a>'
             : '') +
           (r.Link_Balasan
-            ? '<a href="' + escapeAttr(r.Link_Balasan) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11.5px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3.5 h-3.5"></i><span>Surat Balasan</span></a>'
+            ? '<a href="' + escapeAttr(r.Link_Balasan) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Balasan</span></a>'
             : '') +
         '</div>';
 
       return (
-        '<div class="p-3.5 space-y-2.5 hover:bg-slate-50/70 transition-colors">' +
-          '<div class="flex flex-wrap items-start justify-between gap-2">' +
-            '<div class="min-w-0 flex-1">' +
-              '<div class="flex flex-wrap items-center gap-1.5">' +
-                '<span class="font-mono-num font-bold text-blue-700 text-[12px]">' + escapeHtml(r.ID_Surat) + '</span>' +
+        '<div class="grid grid-cols-1 lg:grid-cols-[minmax(250px,0.9fr)_minmax(380px,1.5fr)] hover:bg-indigo-50/20 transition-colors">' +
+          '<!-- Kolom 1: Data Surat -->' +
+          '<div class="p-3.5 lg:border-r border-slate-200 space-y-1.5 min-w-0">' +
+            '<div class="flex items-start justify-between gap-2">' +
+              '<div class="flex flex-wrap items-center gap-1.5 min-w-0">' +
+                '<span class="font-mono-num font-bold text-blue-700 text-[11.5px]">' + escapeHtml(r.ID_Surat) + '</span>' +
                 badgeHtml(r.Status, getStatusClass(r.Status)) +
                 badgeHtml(r.Kegiatan, getKegiatanClass(r.Kegiatan)) +
-                (r.Tgl_Kegiatan ? '<span class="text-[10.5px] font-mono-num text-slate-500">• ' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + '</span>' : '') +
               '</div>' +
-              '<div class="font-bold text-slate-900 text-[13px] mt-1">' + escapeHtml(r.Asal_Surat_Institusi) + '</div>' +
-              '<div class="text-[12px] text-slate-600">' + escapeHtml(r.Perihal) + '</div>' +
-              (r.Catatan_Admin ? '<div class="text-[11px] text-slate-500 mt-0.5">Catatan Admin: ' + escapeHtml(r.Catatan_Admin) + '</div>' : '') +
+              '<div class="flex items-center gap-1 shrink-0">' +
+                '<button type="button" onclick="viewSuratMasuk(\'' + idEsc + '\')" title="Lihat Ringkasan" class="p-1 rounded border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>' +
+                '<button type="button" onclick="editSuratMasuk(\'' + idEsc + '\')" title="Edit Lengkap" class="p-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
+              '</div>' +
             '</div>' +
-            '<div class="flex items-center gap-1 shrink-0">' +
-              '<button type="button" onclick="viewSuratMasuk(\'' + idEsc + '\')" title="Lihat Ringkasan" class="p-1.5 rounded border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>' +
-              '<button type="button" onclick="editSuratMasuk(\'' + idEsc + '\')" title="Edit Lengkap" class="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
-            '</div>' +
+            '<div class="font-bold text-slate-900 text-[12.5px] leading-snug">' + escapeHtml(r.Asal_Surat_Institusi) + '</div>' +
+            '<div class="text-[11.5px] text-slate-600 leading-snug">' + escapeHtml(r.Perihal) + '</div>' +
+            (r.Tgl_Kegiatan ? '<div class="text-[10.5px] text-slate-500">Tanggal Kegiatan: <strong class="font-mono-num text-slate-700">' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + '</strong></div>' : '') +
+            lampiranBar +
           '</div>' +
-          lampiranBar +
-          '<div class="rounded-lg border border-emerald-200 bg-emerald-50/70 p-2.5 space-y-2">' +
-            '<label class="block text-[11px] font-bold text-emerald-800">Isi Cepat Disposisi Pimpinan</label>' +
-            '<textarea id="qd-text-' + idx + '" rows="3" class="sikl-textarea bg-white border-emerald-300 text-[12.5px] min-h-[76px]" placeholder="Tulis arahan / instruksi disposisi Kepala Sekolah..."></textarea>' +
-            '<div class="flex flex-wrap items-center justify-between gap-2">' +
-              '<div class="flex flex-wrap items-center gap-1.5">' +
-                '<span class="text-[10.5px] font-semibold text-emerald-800 mr-0.5">Kepada:</span>' +
-                kepadaChips +
+          '<!-- Kolom 2: Catatan Admin (Atas) & Disposisi Pimpinan (Bawah) -->' +
+          '<div class="border-t lg:border-t-0 border-slate-200 flex flex-col min-w-0">' +
+            '<div class="px-3.5 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">' +
+              '<span class="text-[10.5px] font-bold uppercase tracking-wider text-slate-500 shrink-0">Catatan Admin:</span>' +
+              (r.Catatan_Admin
+                ? '<span class="text-[12px] text-slate-700 leading-snug">' + escapeHtml(r.Catatan_Admin) + '</span>'
+                : '<span class="text-[11.5px] italic text-slate-400">Tidak ada catatan</span>') +
+            '</div>' +
+            '<div class="p-3.5 bg-emerald-50/70 space-y-2 flex-1 flex flex-col justify-between">' +
+              '<textarea id="qd-text-' + idx + '" rows="3" class="sikl-textarea bg-white border-emerald-300 text-[12.5px] min-h-[72px]" placeholder="Tulis arahan / instruksi disposisi Kepala Sekolah..."></textarea>' +
+              '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div class="flex flex-wrap items-center gap-1">' +
+                  '<span class="text-[10.5px] font-semibold text-emerald-800 mr-0.5">Kepada:</span>' +
+                  kepadaChips +
+                '</div>' +
+                '<button type="button" onclick="saveQuickDisposisi(\'' + idEsc + '\', ' + idx + ')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11.5px] font-semibold transition-colors whitespace-nowrap">' +
+                  '<i data-lucide="check" class="w-3.5 h-3.5"></i>' +
+                  '<span>Simpan</span>' +
+                '</button>' +
               '</div>' +
-              '<button type="button" onclick="saveQuickDisposisi(\'' + idEsc + '\', ' + idx + ')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11.5px] font-semibold transition-colors whitespace-nowrap">' +
-                '<i data-lucide="check" class="w-3.5 h-3.5"></i>' +
-                '<span>Simpan Disposisi</span>' +
-              '</button>' +
             '</div>' +
           '</div>' +
         '</div>'
@@ -427,20 +444,28 @@ function handleSearch(val) {
 function resetFilters() {
   document.getElementById('filter-status').value = '';
   document.getElementById('filter-kegiatan').value = '';
-  document.getElementById('filter-tgl-kegiatan').value = '';
+  document.getElementById('filter-bulan-kegiatan').value = '';
+  document.getElementById('filter-tahun-kegiatan').value = '';
   applyFilters();
 }
 
 function applyFilters() {
   const fStatus = (document.getElementById('filter-status').value || '').toLowerCase();
   const fKegiatan = (document.getElementById('filter-kegiatan').value || '').toLowerCase();
-  const fTgl = (document.getElementById('filter-tgl-kegiatan').value || '').trim();
+  const fBulan = (document.getElementById('filter-bulan-kegiatan').value || '').trim();
+  const fTahun = (document.getElementById('filter-tahun-kegiatan').value || '').trim();
   const q = state.searchQuery;
 
   const filtered = state.suratMasuk.filter(r => {
     if (fStatus && (r.Status || '').toLowerCase() !== fStatus) return false;
     if (fKegiatan && (r.Kegiatan || '').toLowerCase() !== fKegiatan) return false;
-    if (fTgl && (r.Tgl_Kegiatan || '') !== fTgl) return false;
+    if (fBulan || fTahun) {
+      const parts = String(r.Tgl_Kegiatan || '').split('T')[0].split('-');
+      const rowYear = parts[0] || '';
+      const rowMonth = parts[1] || '';
+      if (fTahun && rowYear !== fTahun) return false;
+      if (fBulan && rowMonth !== fBulan) return false;
+    }
     if (q) {
       const hay = [r.ID_Surat, r.Nomor_Surat, r.Asal_Surat_Institusi, r.Perihal, r.Narahubung, r.Kepada, r.Disposisi].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
@@ -593,7 +618,7 @@ function applyKeluarFilters() {
   document.getElementById('count-keluar').textContent = filtered.length;
   const tbody = document.getElementById('tbody-surat-keluar');
   if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400">Tidak ada data Surat Keluar.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 px-4 text-slate-500">Belum ada arsip Surat Keluar. Klik tombol <strong class="text-indigo-700">+ Tambah Surat Keluar</strong> di kanan atas untuk mencatat surat keluar (LoA, undangan, atau balasan resmi).</td></tr>';
     return;
   }
 
@@ -765,7 +790,7 @@ async function submitSuratMasuk(e) {
 }
 
 async function deleteSuratMasuk(id) {
-  if (!confirm('Hapus Surat Masuk ' + id + ' dari Google Sheets?')) return;
+  if (!confirm('Hapus Surat Masuk ' + id + '?')) return;
   setLoading(true, 'Menghapus ' + id + '...');
   try {
     const res = await apiPost({ action: 'deleteSuratMasuk', ID_Surat: id });
@@ -823,7 +848,7 @@ async function executeGenerateBalasan(payload, insideModal) {
     showToast('warning', 'Lengkapi Data', 'Isi Asal Surat / Institusi terlebih dahulu.');
     return;
   }
-  setLoading(true, 'Membuat salinan Google Docs balasan di Drive...');
+  setLoading(true, 'Membuat dokumen balasan...');
   try {
     const res = await apiPost(payload);
     if (!res.success) throw new Error(res.message);
@@ -836,7 +861,11 @@ async function executeGenerateBalasan(payload, insideModal) {
     } else {
       await refreshAllData();
     }
-    showToast('success', 'Dokumen Balasan Dibuat', res.fileName);
+    if (res.apiVersion === 'v4') {
+      showToast('success', 'Dokumen Balasan Dibuat (v4)', res.fileName);
+    } else {
+      showToast('warning', 'Versi Server Lama Terdeteksi', 'Dokumen dibuat, tetapi placeholder belum diganti otomatis. Deploy ulang Code.gs terbaru sebagai New version.');
+    }
     window.open(res.docUrl, '_blank', 'noopener,noreferrer');
   } catch (err) {
     showToast('error', 'Gagal Membuat Docs', err.message);
