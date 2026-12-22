@@ -138,30 +138,20 @@
       <!-- VIEW: DASHBOARD -->
       <section id="view-dashboard" class="space-y-3.5">
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
-          <!-- Daftar Surat Terbaru -->
+          <!-- Daftar Surat Baru Menunggu Disposisi Pimpinan -->
           <div class="lg:col-span-2 bg-white border border-slate-200 rounded-lg overflow-hidden">
-            <div class="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between">
-              <h2 class="text-[13px] font-bold text-slate-900">Surat Masuk Terbaru</h2>
-              <button onclick="switchPage('surat-masuk')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800">Lihat Semua</button>
+            <div class="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <h2 class="text-[13px] font-bold text-slate-900 truncate">Surat Baru Menunggu Disposisi Pimpinan</h2>
+                <span id="dashboard-pending-count" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 tabular-nums shrink-0">0</span>
+              </div>
+              <button onclick="switchPage('surat-masuk')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 whitespace-nowrap">Lihat Semua</button>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full sikl-table text-left">
-                <thead class="bg-gradient-to-r from-slate-800 to-indigo-900 text-slate-100">
-                  <tr>
-                    <th>ID</th>
-                    <th>Asal &amp; Perihal</th>
-                    <th>Kegiatan</th>
-                    <th>Tgl Kegiatan</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody id="dashboard-recent-body" class="divide-y divide-slate-200"></tbody>
-              </table>
-            </div>
+            <div id="dashboard-pending-list" class="divide-y divide-slate-200"></div>
           </div>
 
           <!-- Distribusi Kegiatan -->
-          <div class="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3">
+          <div class="bg-white border border-slate-200 rounded-lg p-3.5 space-y-3 h-fit">
             <h2 class="text-[13px] font-bold text-slate-900">Distribusi Kategori Kegiatan</h2>
             <div id="dashboard-category-bars" class="space-y-2.5"></div>
           </div>
@@ -204,14 +194,15 @@
               <thead class="bg-gradient-to-r from-slate-800 to-indigo-900 text-slate-100">
                 <tr>
                   <th>ID Surat</th>
+                  <th class="text-center">Aksi</th>
                   <th>Status</th>
                   <th>Kegiatan</th>
-                  <th>Asal Surat &amp; Nomor</th>
-                  <th>Perihal &amp; Disposisi</th>
-                  <th>Tgl Kegiatan</th>
-                  <th>Narahubung</th>
+                  <th>Asal Surat / Institusi</th>
+                  <th>Perihal</th>
+                  <th>Tgl Kegiatan Awal</th>
                   <th>Lampiran</th>
-                  <th class="text-right">Aksi</th>
+                  <th>Catatan Admin</th>
+                  <th class="min-w-[270px]">Disposisi Pimpinan</th>
                 </tr>
               </thead>
               <tbody id="tbody-surat-masuk" class="divide-y divide-slate-200"></tbody>
@@ -309,118 +300,155 @@
     </main>
   </div>
 
-  <!-- MODAL TAMBAH/EDIT SURAT MASUK (2 Kolom Kompak) -->
+  <!-- MODAL DETAIL SURAT MASUK (Ringkasan Disposisi) -->
+  <div id="modal-detail-masuk" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-3">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-blue-600 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+          <h3 class="text-[14.5px] font-bold tracking-tight truncate">Detail Surat Masuk</h3>
+        </div>
+        <button type="button" onclick="closeModal('modal-detail-masuk')" class="w-7 h-7 rounded-md hover:bg-white/15 flex items-center justify-center transition-colors shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="detail-masuk-body" class="flex-1 overflow-y-auto p-5 space-y-4 text-[12.5px]"></div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button type="button" id="detail-btn-edit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-[12px] font-semibold text-slate-700">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            <span>Edit</span>
+          </button>
+          <button type="button" id="detail-btn-balasan" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-[12px] font-semibold text-indigo-700">
+            <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
+            <span>Buat Balasan Docs</span>
+          </button>
+        </div>
+        <button type="button" onclick="closeModal('modal-detail-masuk')" class="px-4 py-1.5 rounded-lg bg-slate-600 hover:bg-slate-700 text-white text-[12px] font-semibold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TAMBAH/EDIT SURAT MASUK (Tampilan Klasik: Label Kiri, Isian Kanan) -->
   <div id="modal-masuk" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-3">
-    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
-      <div class="px-4 py-3 bg-gradient-to-r from-slate-800 to-indigo-900 text-white flex items-center justify-between">
+    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 bg-blue-600 text-white flex items-center justify-between">
         <div>
-          <h3 id="modal-masuk-title" class="text-sm font-bold">Tambah Surat Masuk</h3>
-          <p class="text-[11px] text-indigo-200">Lengkapi data korespondensi &amp; disposisi (Kolom A–U)</p>
+          <h3 id="modal-masuk-title" class="text-[14.5px] font-bold">Tambah Surat Masuk</h3>
+          <p class="text-[11px] text-blue-100">Formulir klasik data korespondensi &amp; disposisi (Kolom A–U)</p>
         </div>
         <button onclick="closeModal('modal-masuk')" class="w-7 h-7 rounded-md hover:bg-white/15 flex items-center justify-center">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <form id="form-masuk" onsubmit="submitSuratMasuk(event)" class="flex-1 overflow-y-auto p-4 space-y-3">
+      <form id="form-masuk" onsubmit="submitSuratMasuk(event)" class="flex-1 overflow-y-auto px-5 py-4 divide-y divide-slate-100">
         <input type="hidden" id="m-is-edit" value="0" />
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-center py-2.5">
+          <label for="m-id" class="text-[12px] font-semibold text-slate-700">ID Surat (Otomatis)</label>
+          <input id="m-id" type="text" readonly class="sikl-input" placeholder="SIKL-26001" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-center py-2.5">
+          <label for="m-status" class="text-[12px] font-semibold text-slate-700">Status <span class="text-rose-500">*</span></label>
+          <select id="m-status" required class="sikl-select"></select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-center py-2.5">
+          <label for="m-kegiatan" class="text-[12px] font-semibold text-slate-700">Kategori Kegiatan <span class="text-rose-500">*</span></label>
+          <select id="m-kegiatan" required class="sikl-select"></select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-center py-2.5">
+          <label for="m-sumber" class="text-[12px] font-semibold text-slate-700">Metode Surat / Sumber <span class="text-rose-500">*</span></label>
+          <select id="m-sumber" required class="sikl-select"></select>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-center py-2.5">
+          <label for="m-tgl-surat" class="text-[12px] font-semibold text-slate-700">Tanggal Surat <span class="text-rose-500">*</span></label>
+          <input id="m-tgl-surat" type="date" required class="sikl-input" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-center py-2.5">
+          <label for="m-nomor-surat" class="text-[12px] font-semibold text-slate-700">Nomor Surat <span class="text-rose-500">*</span></label>
+          <input id="m-nomor-surat" type="text" required class="sikl-input" placeholder="Contoh: B-104/UN38/XII/2026" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-center py-2.5">
+          <label for="m-asal" class="text-[12px] font-semibold text-slate-700">Asal Surat / Institusi <span class="text-rose-500">*</span></label>
+          <input id="m-asal" type="text" required class="sikl-input" placeholder="Nama instansi, universitas, atau kedutaan" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-start py-2.5">
+          <label for="m-perihal" class="text-[12px] font-semibold text-slate-700 sm:pt-2">Perihal <span class="text-rose-500">*</span></label>
+          <textarea id="m-perihal" rows="2" required class="sikl-textarea" placeholder="Ringkasan pokok permohonan atau undangan"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-center py-2.5">
+          <label class="text-[12px] font-semibold text-slate-700">Tanggal Kegiatan</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <div>
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">Mulai</span>
+              <input id="m-tgl-kegiatan" type="date" class="sikl-input" />
+            </div>
+            <div>
+              <span class="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-0.5">Selesai</span>
+              <input id="m-tgl-selesai" type="date" class="sikl-input" />
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-center py-2.5">
+          <label for="m-narahubung" class="text-[12px] font-semibold text-slate-700">Narahubung</label>
+          <input id="m-narahubung" type="text" class="sikl-input" placeholder="Nama kontak PIC" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-start py-2.5">
+          <label for="m-no-hp" class="text-[12px] font-semibold text-slate-700 sm:pt-2">No. Narahubung (WA)</label>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">ID Surat (Otomatis)</label>
-            <input id="m-id" type="text" readonly class="sikl-input" placeholder="SIKL-26001" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Status *</label>
-            <select id="m-status" required class="sikl-select"></select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kategori Kegiatan *</label>
-            <select id="m-kegiatan" required class="sikl-select"></select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Metode Surat / Sumber *</label>
-            <select id="m-sumber" required class="sikl-select"></select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tanggal Surat *</label>
-            <input id="m-tgl-surat" type="date" required class="sikl-input" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nomor Surat *</label>
-            <input id="m-nomor-surat" type="text" required class="sikl-input" placeholder="Contoh: B-104/UN38/XII/2026" />
-          </div>
-          <div class="md:col-span-2">
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Asal Surat / Institusi *</label>
-            <input id="m-asal" type="text" required class="sikl-input" placeholder="Nama instansi, universitas, atau kedutaan" />
-          </div>
-          <div class="md:col-span-2">
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Perihal *</label>
-            <textarea id="m-perihal" rows="2" required class="sikl-textarea" placeholder="Ringkasan pokok permohonan atau undangan"></textarea>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tanggal Kegiatan (Mulai)</label>
-            <input id="m-tgl-kegiatan" type="date" class="sikl-input" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tanggal Kegiatan (Selesai)</label>
-            <input id="m-tgl-selesai" type="date" class="sikl-input" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Narahubung</label>
-            <input id="m-narahubung" type="text" class="sikl-input" placeholder="Nama kontak PIC" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">No. Narahubung (WhatsApp)</label>
             <input id="m-no-hp" type="text" oninput="validatePhoneHint(this.value)" class="sikl-input font-mono-num" placeholder="Diawali angka 6 (cth: 62812... / 6012...)" />
             <p id="m-phone-hint" class="text-[10px] text-slate-500 mt-0.5">Format internasional diawali angka <strong>6</strong> (tanpa tanda + atau 0 di depan).</p>
           </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nama Penandatangan</label>
-            <input id="m-nama-ttd" type="text" class="sikl-input" placeholder="Untuk placeholder {{NAMA_PENANDATANGAN}}" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Jabatan Penandatangan</label>
-            <input id="m-jabatan-ttd" type="text" class="sikl-input" placeholder="Untuk placeholder {{JABATAN_PENANDATANGAN}}" />
-          </div>
-
-          <!-- Lampiran Surat -->
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-center py-2.5">
+          <label for="m-nama-ttd" class="text-[12px] font-semibold text-slate-700">Nama Penandatangan</label>
+          <input id="m-nama-ttd" type="text" class="sikl-input" placeholder="Untuk placeholder {{NAMA_PENANDATANGAN}}" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-center py-2.5">
+          <label for="m-jabatan-ttd" class="text-[12px] font-semibold text-slate-700">Jabatan Penandatangan</label>
+          <input id="m-jabatan-ttd" type="text" class="sikl-input" placeholder="Untuk placeholder {{JABATAN_PENANDATANGAN}}" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-start py-2.5">
+          <label class="text-[12px] font-semibold text-slate-700 sm:pt-1">Lampiran Surat</label>
           <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
-            <label class="block text-[11px] font-semibold text-slate-700">Lampiran Surat (PDF/Gambar atau Link Drive)</label>
             <input id="m-lampiran-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx" class="text-[11px] w-full" />
             <input id="m-lampiran-link" type="url" class="sikl-input text-[11px]" placeholder="Atau tempel URL Google Drive..." />
           </div>
-
-          <!-- Lampiran Lain -->
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-start py-2.5">
+          <label class="text-[12px] font-semibold text-slate-700 sm:pt-1">Lampiran Lain (Opsional)</label>
           <div class="p-2.5 rounded-lg border border-slate-200 bg-slate-50 space-y-1.5">
-            <label class="block text-[11px] font-semibold text-slate-700">Lampiran Lain (Opsional)</label>
             <input id="m-lampiran-lain-file" type="file" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.xlsx" class="text-[11px] w-full" />
             <input id="m-lampiran-lain-link" type="url" class="sikl-input text-[11px]" placeholder="Atau tempel URL Google Drive..." />
           </div>
-
-          <!-- Kepada (Checkbox dinamis + manual) -->
-          <div class="md:col-span-2 p-2.5 rounded-lg border border-slate-200 bg-white space-y-2">
-            <label class="block text-[11px] font-semibold text-slate-700">Kepada / Tujuan Disposisi</label>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-start py-2.5">
+          <label class="text-[12px] font-semibold text-slate-700 sm:pt-1">Kepada / Tujuan Disposisi</label>
+          <div class="space-y-2">
             <div id="m-kepada-checks" class="flex flex-wrap gap-2"></div>
             <div class="flex gap-2">
               <input id="m-kepada-manual" type="text" class="sikl-input text-[11px]" placeholder="Tambah tujuan lain secara manual (pisahkan dengan koma)..." />
               <button type="button" onclick="addManualKepada()" class="px-3 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold hover:bg-slate-50 whitespace-nowrap">+ Tambah</button>
             </div>
           </div>
-
-          <!-- Catatan Admin & Disposisi (Hijau Lembut) -->
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-start py-2.5">
+          <label for="m-catatan" class="text-[12px] font-semibold text-slate-700 sm:pt-2">Catatan Admin</label>
+          <textarea id="m-catatan" rows="2" class="sikl-textarea" placeholder="Catatan internal tata usaha"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-start py-3 bg-emerald-50/40 -mx-5 px-5">
           <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Catatan Admin</label>
-            <textarea id="m-catatan" rows="2" class="sikl-textarea" placeholder="Catatan internal tata usaha"></textarea>
+            <label for="m-disposisi" class="block text-[12px] font-bold text-emerald-800 sm:pt-2">Disposisi Pimpinan</label>
+            <p class="text-[10.5px] text-emerald-700/80 mt-0.5">Kolom khusus arahan Kepala Sekolah</p>
           </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-emerald-800 mb-1">Disposisi Pimpinan</label>
-            <textarea id="m-disposisi" rows="2" class="sikl-textarea sikl-disposisi-box" placeholder="Arahan / instruksi disposisi Kepala Sekolah..."></textarea>
-          </div>
-
-          <!-- Link Balasan + Tombol Generate Docs -->
-          <div class="md:col-span-2 p-2.5 rounded-lg border border-indigo-200 bg-indigo-50/50 space-y-2">
+          <textarea id="m-disposisi" rows="4" class="sikl-textarea sikl-disposisi-box min-h-[112px] text-[13px] leading-relaxed" placeholder="Tulis arahan / instruksi disposisi Kepala Sekolah di sini..."></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-2 sm:gap-4 items-start py-2.5">
+          <label class="text-[12px] font-semibold text-indigo-900 sm:pt-1">Surat Balasan (Docs)</label>
+          <div class="p-2.5 rounded-lg border border-indigo-200 bg-indigo-50/50 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <label class="text-[11px] font-bold text-indigo-900">Surat Balasan (Google Docs Otomatis)</label>
+              <span class="text-[11px] text-indigo-800 font-medium">Salin otomatis dari template Google Docs</span>
               <button type="button" onclick="generateBalasanFromModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition-colors">
                 <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
                 <span>+ Buat Template Google Docs</span>
@@ -433,9 +461,9 @@
           </div>
         </div>
 
-        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
+        <div class="pt-3 mt-1 flex items-center justify-end gap-2">
           <button type="button" onclick="closeModal('modal-masuk')" class="px-4 py-1.5 rounded-lg border border-slate-300 text-[12px] font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
-          <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-semibold">Simpan Surat Masuk</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[12px] font-semibold">Simpan Surat Masuk</button>
         </div>
       </form>
     </div>
