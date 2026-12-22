@@ -750,24 +750,24 @@ function badgeHtml(label, cls) {
 
 function getStatusClass(s) {
   const k = (s || '').toLowerCase();
-  if (k === 'baru') return 'bg-sky-50 text-sky-700 border-sky-200';
-  if (k === 'proses' || k === 'menunggu ttd') return 'bg-amber-50 text-amber-700 border-amber-200';
-  if (k === 'terkirim') return 'bg-indigo-50 text-indigo-700 border-indigo-200';
-  if (k === 'selesai' || k === 'terlaksana') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  if (k === 'dibatalkan' || k === 'terlewat') return 'bg-rose-50 text-rose-700 border-rose-200';
-  return 'bg-slate-100 text-slate-600 border-slate-200';
+  if (k === 'baru') return 'bg-amber-400 text-amber-950';
+  if (k === 'proses' || k === 'menunggu ttd') return 'bg-blue-500 text-white';
+  if (k === 'terkirim') return 'bg-indigo-500 text-white';
+  if (k === 'selesai' || k === 'terlaksana') return 'bg-emerald-500 text-white';
+  if (k === 'dibatalkan' || k === 'terlewat') return 'bg-rose-500 text-white';
+  return 'bg-slate-400 text-white';
 }
 
 function getKegiatanClass(k) {
   const v = (k || '').toLowerCase();
-  if (v === 'kkn') return 'bg-violet-50 text-violet-700 border-violet-200';
-  if (v === 'kunjungan') return 'bg-cyan-50 text-cyan-700 border-cyan-200';
-  if (v === 'penelitian') return 'bg-teal-50 text-teal-700 border-teal-200';
-  if (v === 'peringatan') return 'bg-orange-50 text-orange-700 border-orange-200';
-  if (v === 'pkm') return 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200';
-  if (v === 'ppl') return 'bg-blue-50 text-blue-700 border-blue-200';
-  if (v === 'undangan') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-  return 'bg-slate-100 text-slate-600 border-slate-200';
+  if (v === 'kkn') return 'bg-teal-500 text-white';
+  if (v === 'kunjungan') return 'bg-purple-500 text-white';
+  if (v === 'penelitian') return 'bg-cyan-500 text-white';
+  if (v === 'peringatan') return 'bg-orange-500 text-white';
+  if (v === 'pkm') return 'bg-fuchsia-500 text-white';
+  if (v === 'ppl') return 'bg-sky-600 text-white';
+  if (v === 'undangan') return 'bg-indigo-500 text-white';
+  return 'bg-slate-500 text-white';
 }
 
 function openModal(id) {
