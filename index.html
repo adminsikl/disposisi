@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-  <link rel="stylesheet" href="style.css?v=5" />
+  <link rel="stylesheet" href="style.css?v=6" />
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex overflow-x-hidden">
 
@@ -17,7 +17,12 @@
   <div id="mobile-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-950/50 z-40 hidden lg:hidden"></div>
 
   <!-- Sidebar Navigasi Kiri (Dark Navy-Indigo Gradient) -->
-  <aside id="sidebar" class="bg-gradient-to-b from-[#131d42] via-[#1b2354] to-[#2c2564] text-slate-200 flex flex-col shrink-0 h-screen sticky top-0 border-r border-slate-800/80 shadow-lg">
+  <aside id="sidebar" class="bg-gradient-to-b from-[#131d42] via-[#1b2354] to-[#2c2564] text-slate-200 flex flex-col shrink-0 h-screen sticky top-0 z-50 border-r border-slate-800/80 shadow-lg">
+    <!-- Floating circular toggle button right on sidebar seam -->
+    <button onclick="toggleSidebar()" title="Tutup / Buka Sidebar" aria-label="Tutup / Buka Sidebar" class="hidden lg:inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1e265a] hover:bg-indigo-600 text-white border border-white/25 shadow-md transition-colors absolute -right-3 top-1/2 -translate-y-1/2 z-50 cursor-pointer">
+      <i id="sidebar-toggle-icon" data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+    </button>
+
     <!-- Brand -->
     <div class="h-[68px] px-4 flex items-center justify-between border-b border-white/10">
       <div class="flex items-center gap-3 overflow-hidden">
@@ -29,9 +34,6 @@
           <div class="text-[10.5px] text-indigo-200/85 truncate">Disposisi Surat 2027</div>
         </div>
       </div>
-      <button onclick="toggleSidebar()" title="Tutup / Buka Sidebar" class="hidden lg:inline-flex items-center justify-center w-7 h-7 rounded-md bg-white/10 hover:bg-indigo-600 text-white transition-colors shrink-0">
-        <i id="sidebar-toggle-icon" data-lucide="panel-left-close" class="w-4 h-4"></i>
-      </button>
       <button onclick="toggleMobileSidebar(false)" class="lg:hidden inline-flex items-center justify-center w-7 h-7 rounded-md bg-white/10 text-white">
         <i data-lucide="x" class="w-4 h-4"></i>
       </button>
@@ -572,8 +574,8 @@
   </div>
 
   <!-- Toast Stack -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <div id="toast-container" class="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-2.5 pointer-events-none px-4"></div>
 
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
