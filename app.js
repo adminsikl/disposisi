@@ -276,6 +276,9 @@ function renderAll() {
 function renderDashboard() {
   const pendingContainer = document.getElementById('dashboard-pending-list');
   const countBadge = document.getElementById('dashboard-pending-count');
+  if (!pendingContainer) {
+    throw new Error('File index.html belum diperbarui (versi berbeda dengan app.js). Silakan perbarui index.html lalu refresh paksa (Ctrl+Shift+R).');
+  }
   const pending = state.suratMasuk.filter(r =>
     String(r.Status || '').trim().toLowerCase() === 'baru' &&
     !String(r.Disposisi || '').trim()
