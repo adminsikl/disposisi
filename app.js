@@ -139,15 +139,44 @@ async function refreshAllData() {
       throw new Error((data && data.message) || 'Gagal memuat data awal.');
     }
 
+    let legacyKeluarDetected = false;
     state.suratMasuk = data.suratMasuk || [];
-    state.suratKeluar = data.suratKeluar || [];
+    state.suratKeluar = (data.suratKeluar || []).map(row => {
+      if (row && Object.prototype.hasOwnProperty.call(row, 'ID_Surat_Keluar')) {
+        legacyKeluarDetected = true;
+        const oldColF = String(row.Kegiatan || '').trim();
+        const oldLink = String(row.Link_Dokumen || '').trim();
+        return {
+          Tanggal_Surat: String(row.ID_Surat_Keluar || '').trim(),
+          Nomor_Surat: String(row.Nomor_Surat || '').trim(),
+          Tujuan_Surat: String(row.Tanggal_Surat || '').trim(),
+          Perihal: String(row.Tujuan_Surat || '').trim(),
+          Catatan: String(row.Perihal || '').trim(),
+          Link_Dokumen: oldColF || oldLink,
+          _rowIndex: row._rowIndex
+        };
+      }
+      return {
+        Tanggal_Surat: String((row && row.Tanggal_Surat) || '').trim(),
+        Nomor_Surat: String((row && row.Nomor_Surat) || '').trim(),
+        Tujuan_Surat: String((row && row.Tujuan_Surat) || '').trim(),
+        Perihal: String((row && row.Perihal) || '').trim(),
+        Catatan: String((row && row.Catatan) || '').trim(),
+        Link_Dokumen: String((row && row.Link_Dokumen) || '').trim(),
+        _rowIndex: row ? row._rowIndex : undefined
+      };
+    });
     if (data.referensi) state.referensi = data.referensi;
     if (data.pengaturan) state.pengaturan = data.pengaturan;
     state.kpi = data.kpi || computeLocalKpi();
 
     populateStaticSelects();
     renderAll();
-    showToast('success', 'Data Terkini', state.suratMasuk.length + ' surat masuk & ' + state.suratKeluar.length + ' surat keluar dimuat.');
+    if (legacyKeluarDetected) {
+      showToast('warning', 'Perlu Update Code.gs (v5)', 'Kolom Surat Keluar sudah disesuaikan otomatis di tampilan. Silakan deploy ulang Code.gs versi terbaru (New version) agar upload file ke Link_Dokumen berfungsi.');
+    } else {
+      showToast('success', 'Data Terkini', state.suratMasuk.length + ' surat masuk & ' + state.suratKeluar.length + ' surat keluar dimuat.');
+    }
   } catch (err) {
     showToast('error', 'Gagal Memuat Data', err.message);
   } finally {
