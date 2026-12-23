@@ -715,10 +715,10 @@ function applyKeluarFilters() {
     return (
       '<tr class="hover:bg-slate-50/80 transition-colors cursor-default">' +
         '<td class="font-mono-num whitespace-nowrap text-slate-700">' + escapeHtml(formatDateId(r.Tanggal_Surat)) + '</td>' +
-        '<td class="font-mono-num font-bold text-[#1B365D] whitespace-nowrap">' + escapeHtml(r.Nomor_Surat || '-') + '</td>' +
-        '<td class="font-semibold text-slate-900">' + escapeHtml(r.Tujuan_Surat || '-') + '</td>' +
-        '<td class="max-w-[300px] text-slate-700 leading-snug">' + escapeHtml(r.Perihal || '-') + '</td>' +
-        '<td class="max-w-[240px] text-slate-600 whitespace-pre-wrap">' + (r.Catatan ? escapeHtml(r.Catatan) : '<span class="text-slate-300">-</span>') + '</td>' +
+        '<td class="font-mono-num font-bold text-[#1B365D] break-words">' + escapeHtml(r.Nomor_Surat || '-') + '</td>' +
+        '<td class="font-semibold text-slate-900 leading-snug whitespace-normal break-words">' + escapeHtml(r.Tujuan_Surat || '-') + '</td>' +
+        '<td class="text-slate-700 leading-snug whitespace-normal break-words">' + escapeHtml(r.Perihal || '-') + '</td>' +
+        '<td class="text-slate-600 leading-snug whitespace-pre-wrap break-words">' + (r.Catatan ? escapeHtml(r.Catatan) : '<span class="text-slate-300">-</span>') + '</td>' +
         '<td class="whitespace-nowrap"><div class="flex flex-wrap items-center gap-1.5">' + viewBtn + uploadBtn + '</div></td>' +
       '</tr>'
     );
