@@ -206,7 +206,7 @@ function switchPage(page) {
 
   document.querySelectorAll('.nav-btn').forEach(btn => {
     const active = btn.getAttribute('data-nav') === page;
-    btn.classList.toggle('bg-indigo-600', active);
+    btn.classList.toggle('bg-[#2a4f86]', active);
     btn.classList.toggle('text-white', active);
     btn.classList.toggle('text-slate-300', !active);
     btn.classList.toggle('hover:bg-white/10', !active);
@@ -216,27 +216,27 @@ function switchPage(page) {
   const titles = {
     'dashboard': ['Dashboard', 'Ringkasan korespondensi & disposisi Sekolah Indonesia Kuala Lumpur'],
     'surat-masuk': ['Surat Masuk', 'Kelola arsip surat masuk, lampiran Drive, disposisi, dan surat balasan'],
-    'surat-keluar': ['Surat Keluar', 'Kelola penomoran dan arsip surat keluar sekolah'],
+    'surat-keluar': ['Surat Keluar', 'Daftar nomor surat keluar & unggah arsip lampiran (PDF / Gambar)'],
     'pengaturan': ['Pengaturan', 'Konfigurasi endpoint Google Apps Script dan ID folder Google Drive']
   };
   document.getElementById('page-title').textContent = titles[page][0];
   document.getElementById('page-subtitle').textContent = titles[page][1];
-  document.getElementById('btn-add-label').textContent = page === 'surat-keluar' ? 'Tambah Surat Keluar' : 'Tambah Surat';
+  const addBtn = document.getElementById('btn-primary-add');
+  if (addBtn) addBtn.classList.toggle('hidden', page === 'surat-keluar');
+  document.getElementById('btn-add-label').textContent = 'Tambah Surat';
   document.getElementById('kpi-strip').classList.toggle('hidden', page === 'pengaturan');
 }
 
 function openPrimaryAddModal() {
-  if (state.currentPage === 'surat-keluar') openSuratKeluarModal(null);
-  else openSuratMasukModal(null);
+  openSuratMasukModal(null);
 }
 
 // ---------- Dropdown & Checkbox Dinamis ----------
 function populateStaticSelects() {
   fillSelect('filter-status', state.referensi.Status_Masuk, 'Semua Status');
   fillSelect('filter-kegiatan', state.referensi.Kategori_Kegiatan, 'Semua Kegiatan');
-  fillSelect('filter-keluar-kegiatan', state.referensi.Kategori_Kegiatan, 'Semua Kegiatan');
 
-  // Dynamic Tahun dropdown
+  // Dynamic Tahun dropdown (Surat Masuk)
   const nowYear = new Date().getFullYear();
   const yearSet = new Set([String(nowYear), String(nowYear + 1)]);
   (state.suratMasuk || []).forEach(r => {
@@ -245,10 +245,17 @@ function populateStaticSelects() {
   });
   fillSelect('filter-tahun-kegiatan', Array.from(yearSet).sort(), 'Semua Tahun');
 
+  // Dynamic Tahun dropdown (Surat Keluar)
+  const kYearSet = new Set([String(nowYear), String(nowYear + 1)]);
+  (state.suratKeluar || []).forEach(r => {
+    const y = String(r.Tanggal_Surat || '').split('-')[0];
+    if (/^\d{4}$/.test(y)) kYearSet.add(y);
+  });
+  fillSelect('filter-keluar-tahun', Array.from(kYearSet).sort(), 'Semua Tahun');
+
   fillSelect('m-status', state.referensi.Status_Masuk);
   fillSelect('m-kegiatan', state.referensi.Kategori_Kegiatan);
   fillSelect('m-sumber', state.referensi.Metode_Surat);
-  fillSelect('k-kegiatan', state.referensi.Kategori_Kegiatan, '- Pilih Kegiatan -');
 
   document.getElementById('info-ss-id').textContent = state.pengaturan.SPREADSHEET_ID;
   document.getElementById('info-folder-lampiran').textContent = state.pengaturan.ID_FOLDER_LAMPIRAN;
@@ -305,34 +312,37 @@ function renderDashboard() {
     pendingContainer.innerHTML = pending.map((r, idx) => {
       const idEsc = escapeAttr(r.ID_Surat);
       const selectedKepada = (r.Kepada || '').split(',').map(s => s.trim()).filter(Boolean);
-      const kepadaChips = (state.referensi.Tujuan_Disposisi || []).map(opt => {
+      const qdOptions = [...new Set([...(state.referensi.Tujuan_Disposisi || []), 'Lainnya'])];
+      const hasLainnya = selectedKepada.some(s => s.toLowerCase() === 'lainnya');
+      const kepadaChips = qdOptions.map(opt => {
         const isSel = selectedKepada.includes(opt);
         const cls = isSel
           ? 'bg-emerald-600 border-emerald-600 text-white'
           : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50';
-        return '<button type="button" data-qd-kepada="' + idx + '" data-val="' + escapeAttr(opt) + '" onclick="toggleQuickKepada(this)" class="px-2 py-0.5 rounded-full border text-[10.5px] font-semibold transition-colors ' + cls + '">' + escapeHtml(opt) + '</button>';
+        const isLainnya = opt.trim().toLowerCase() === 'lainnya' ? ' data-qd-lainnya="1"' : '';
+        return '<button type="button" data-qd-kepada="' + idx + '" data-val="' + escapeAttr(opt) + '"' + isLainnya + ' onclick="toggleQuickKepada(this, ' + idx + ')" class="px-2 py-0.5 rounded-full border text-[10.5px] font-semibold transition-colors ' + cls + '">' + escapeHtml(opt) + '</button>';
       }).join('');
 
       const lampiranBar =
         '<div class="flex flex-wrap items-center gap-1.5 pt-0.5">' +
           (r.Link_Lampiran
-            ? '<a href="' + escapeAttr(r.Link_Lampiran) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-blue-300 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Lampiran Surat</span></a>'
+            ? '<a href="' + escapeAttr(r.Link_Lampiran) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#1B365D]/30 bg-[#1B365D]/5 hover:bg-[#1B365D]/10 text-[#1B365D] text-[11px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Lampiran Surat</span></a>'
             : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-slate-200 bg-slate-50 text-slate-400 text-[10.5px]"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Belum ada lampiran</span></span>') +
           (r.Link_Lampiran_Lain
             ? '<a href="' + escapeAttr(r.Link_Lampiran_Lain) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-slate-300 bg-slate-50 hover:bg-slate-100 text-slate-700 text-[11px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Lain</span></a>'
             : '') +
           (r.Link_Balasan
-            ? '<a href="' + escapeAttr(r.Link_Balasan) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Balasan</span></a>'
+            ? '<a href="' + escapeAttr(r.Link_Balasan) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#1B365D]/30 bg-[#1B365D]/5 hover:bg-[#1B365D]/10 text-[#1B365D] text-[11px] font-semibold transition-colors"><i data-lucide="paperclip" class="w-3 h-3"></i><span>Balasan</span></a>'
             : '') +
         '</div>';
 
       return (
-        '<div class="grid grid-cols-1 lg:grid-cols-[minmax(250px,0.9fr)_minmax(380px,1.5fr)] hover:bg-indigo-50/20 transition-colors">' +
+        '<div class="grid grid-cols-1 lg:grid-cols-[minmax(250px,0.9fr)_minmax(380px,1.5fr)] hover:bg-slate-50/70 transition-colors">' +
           '<!-- Kolom 1: Data Surat -->' +
           '<div class="p-3.5 lg:border-r border-slate-200 space-y-1.5 min-w-0">' +
             '<div class="flex items-start justify-between gap-2">' +
               '<div class="flex flex-wrap items-center gap-1.5 min-w-0">' +
-                '<span class="font-mono-num font-bold text-blue-700 text-[11.5px]">' + escapeHtml(r.ID_Surat) + '</span>' +
+                '<span class="font-mono-num font-bold text-[#1B365D] text-[11.5px]">' + escapeHtml(r.ID_Surat) + '</span>' +
                 badgeHtml(r.Status, getStatusClass(r.Status)) +
                 badgeHtml(r.Kegiatan, getKegiatanClass(r.Kegiatan)) +
               '</div>' +
@@ -356,15 +366,20 @@ function renderDashboard() {
             '</div>' +
             '<div class="p-3.5 bg-emerald-50/70 space-y-2 flex-1 flex flex-col justify-between">' +
               '<textarea id="qd-text-' + idx + '" rows="3" class="sikl-textarea bg-white border-emerald-300 text-[12.5px] min-h-[72px]" placeholder="Tulis arahan / instruksi disposisi Kepala Sekolah..."></textarea>' +
-              '<div class="flex flex-wrap items-center justify-between gap-2">' +
-                '<div class="flex flex-wrap items-center gap-1">' +
-                  '<span class="text-[10.5px] font-semibold text-emerald-800 mr-0.5">Kepada:</span>' +
-                  kepadaChips +
+              '<div class="space-y-2">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                  '<div class="flex flex-wrap items-center gap-1">' +
+                    '<span class="text-[10.5px] font-semibold text-emerald-800 mr-0.5">Kepada:</span>' +
+                    kepadaChips +
+                  '</div>' +
+                  '<button type="button" onclick="saveQuickDisposisi(\'' + idEsc + '\', ' + idx + ')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11.5px] font-semibold transition-colors whitespace-nowrap">' +
+                    '<i data-lucide="check" class="w-3.5 h-3.5"></i>' +
+                    '<span>Simpan</span>' +
+                  '</button>' +
                 '</div>' +
-                '<button type="button" onclick="saveQuickDisposisi(\'' + idEsc + '\', ' + idx + ')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11.5px] font-semibold transition-colors whitespace-nowrap">' +
-                  '<i data-lucide="check" class="w-3.5 h-3.5"></i>' +
-                  '<span>Simpan</span>' +
-                '</button>' +
+                '<div id="qd-lainnya-wrap-' + idx + '" class="' + (hasLainnya ? '' : 'hidden') + '">' +
+                  '<input id="qd-lainnya-input-' + idx + '" type="text" class="w-full px-3 py-1.5 rounded-lg border border-emerald-400 bg-white text-[12px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20" placeholder="Ketik tujuan disposisi lainnya (pisahkan koma jika lebih dari satu)..." />' +
+                '</div>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -386,13 +401,13 @@ function renderDashboard() {
     return (
       '<div class="space-y-1">' +
         '<div class="flex justify-between text-[11px]"><span class="font-semibold text-slate-700">' + escapeHtml(k) + '</span><span class="font-mono-num text-slate-500">' + v + ' (' + pct + '%)</span></div>' +
-        '<div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-indigo-600" style="width:' + pct + '%"></div></div>' +
+        '<div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-[#1B365D]" style="width:' + pct + '%"></div></div>' +
       '</div>'
     );
   }).join('');
 }
 
-function toggleQuickKepada(btn) {
+function toggleQuickKepada(btn, idx) {
   const isSel = btn.classList.contains('bg-emerald-600');
   if (isSel) {
     btn.classList.remove('bg-emerald-600', 'border-emerald-600', 'text-white');
@@ -400,6 +415,14 @@ function toggleQuickKepada(btn) {
   } else {
     btn.classList.remove('bg-white', 'border-slate-300', 'text-slate-600');
     btn.classList.add('bg-emerald-600', 'border-emerald-600', 'text-white');
+  }
+  if (btn.getAttribute('data-qd-lainnya') === '1' && typeof idx !== 'undefined') {
+    const wrap = document.getElementById('qd-lainnya-wrap-' + idx);
+    const inp = document.getElementById('qd-lainnya-input-' + idx);
+    if (wrap) {
+      wrap.classList.toggle('hidden', isSel);
+      if (!isSel && inp) inp.focus();
+    }
   }
 }
 
@@ -412,9 +435,21 @@ async function saveQuickDisposisi(id, idx) {
     showToast('warning', 'Disposisi Kosong', 'Isi arahan Disposisi Pimpinan terlebih dahulu.');
     return;
   }
-  const selectedKepada = [...document.querySelectorAll('button[data-qd-kepada="' + idx + '"].bg-emerald-600')]
+  const rawSelected = [...document.querySelectorAll('button[data-qd-kepada="' + idx + '"].bg-emerald-600')]
     .map(b => b.getAttribute('data-val'))
     .filter(Boolean);
+  const hasLainnya = rawSelected.some(u => u.trim().toLowerCase() === 'lainnya');
+  const customInp = document.getElementById('qd-lainnya-input-' + idx);
+  const customItems = (customInp ? customInp.value : '')
+    .split(',')
+    .map(s => s.trim())
+    .filter(Boolean);
+  const selectedKepada = hasLainnya
+    ? [...new Set([
+        ...rawSelected.filter(u => u.trim().toLowerCase() !== 'lainnya'),
+        ...(customItems.length ? customItems : ['Lainnya'])
+      ])]
+    : rawSelected;
 
   const updated = Object.assign({}, item, {
     Disposisi: disposisiText,
@@ -527,7 +562,7 @@ function viewSuratMasuk(id) {
   if (!r) return;
 
   const slot = (url, label) => url
-    ? '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-blue-500 text-blue-600 hover:bg-blue-50 text-[12px] font-semibold transition-colors w-full">' +
+    ? '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-[#1B365D] text-[#1B365D] hover:bg-[#1B365D]/5 text-[12px] font-semibold transition-colors w-full">' +
         '<i data-lucide="paperclip" class="w-3.5 h-3.5"></i><span>' + escapeHtml(label) + '</span></a>'
     : '<div class="text-[11.5px] text-slate-400 py-2">Tidak ada ' + escapeHtml(label.toLowerCase()) + '</div>';
 
@@ -545,7 +580,7 @@ function viewSuratMasuk(id) {
   body.innerHTML =
     '<div class="flex items-start justify-between gap-3">' +
       '<div class="min-w-0">' +
-        '<div class="text-[16px] font-extrabold text-blue-600 leading-snug">' + escapeHtml(r.ID_Surat) + ' - ' + escapeHtml(r.Asal_Surat_Institusi || '-') + '</div>' +
+        '<div class="text-[16px] font-extrabold text-[#1B365D] leading-snug">' + escapeHtml(r.ID_Surat) + ' - ' + escapeHtml(r.Asal_Surat_Institusi || '-') + '</div>' +
         '<div class="text-[12px] text-slate-500 mt-0.5">Kegiatan: ' + escapeHtml(r.Kegiatan || '-') + ' | Metode: ' + escapeHtml(r.Sumber || '-') + '</div>' +
       '</div>' +
       '<div class="shrink-0">' + badgeHtml(r.Status, getStatusClass(r.Status)) + '</div>' +
@@ -595,21 +630,31 @@ function viewSuratMasuk(id) {
 }
 
 function resetKeluarFilters() {
-  document.getElementById('filter-keluar-status').value = '';
-  document.getElementById('filter-keluar-kegiatan').value = '';
+  document.getElementById('filter-keluar-bulan').value = '';
+  document.getElementById('filter-keluar-tahun').value = '';
+  document.getElementById('filter-keluar-dokumen').value = '';
   applyKeluarFilters();
 }
 
 function applyKeluarFilters() {
-  const fStatus = (document.getElementById('filter-keluar-status').value || '').toLowerCase();
-  const fKegiatan = (document.getElementById('filter-keluar-kegiatan').value || '').toLowerCase();
+  const fBulan = (document.getElementById('filter-keluar-bulan').value || '').trim();
+  const fTahun = (document.getElementById('filter-keluar-tahun').value || '').trim();
+  const fDokumen = (document.getElementById('filter-keluar-dokumen').value || '').trim();
   const q = state.searchQuery;
 
   const filtered = state.suratKeluar.filter(r => {
-    if (fStatus && (r.Status || '').toLowerCase() !== fStatus) return false;
-    if (fKegiatan && (r.Kegiatan || '').toLowerCase() !== fKegiatan) return false;
+    if (fBulan || fTahun) {
+      const parts = String(r.Tanggal_Surat || '').split('T')[0].split('-');
+      const rowYear = parts[0] || '';
+      const rowMonth = parts[1] || '';
+      if (fTahun && rowYear !== fTahun) return false;
+      if (fBulan && rowMonth !== fBulan) return false;
+    }
+    const hasDoc = Boolean(r.Link_Dokumen && String(r.Link_Dokumen).trim());
+    if (fDokumen === 'ada' && !hasDoc) return false;
+    if (fDokumen === 'belum' && hasDoc) return false;
     if (q) {
-      const hay = [r.ID_Surat_Keluar, r.Nomor_Surat, r.Tujuan_Surat, r.Perihal, r.Penandatangan].join(' ').toLowerCase();
+      const hay = [r.Tanggal_Surat, r.Nomor_Surat, r.Tujuan_Surat, r.Perihal, r.Catatan].join(' ').toLowerCase();
       if (!hay.includes(q)) return false;
     }
     return true;
@@ -618,33 +663,34 @@ function applyKeluarFilters() {
   document.getElementById('count-keluar').textContent = filtered.length;
   const tbody = document.getElementById('tbody-surat-keluar');
   if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 px-4 text-slate-500">Belum ada arsip Surat Keluar. Klik tombol <strong class="text-indigo-700">+ Tambah Surat Keluar</strong> di kanan atas untuk mencatat surat keluar (LoA, undangan, atau balasan resmi).</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-10 px-4 text-slate-500">Belum ada data Surat Keluar yang cocok. Data ditarik otomatis dari daftar nomor surat keluar (kolom A–E), lalu Anda dapat mengunggah lampiran PDF atau gambar di kolom <strong>Link Dokumen</strong>.</td></tr>';
     return;
   }
 
   tbody.innerHTML = filtered.map(r => {
-    const idEsc = escapeAttr(r.ID_Surat_Keluar);
-    const docBtn = r.Link_Dokumen
-      ? '<a href="' + escapeAttr(r.Link_Dokumen) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 text-[10px] font-semibold">Dokumen</a>'
-      : '<span class="text-slate-300">-</span>';
+    const nomorEsc = escapeAttr(r.Nomor_Surat || '');
+    const rowIdx = Number(r._rowIndex || 0);
+    const hasDoc = Boolean(r.Link_Dokumen && /^https?:\/\//i.test(String(r.Link_Dokumen).trim()));
+
+    const viewBtn = hasDoc
+      ? '<a href="' + escapeAttr(r.Link_Dokumen) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-[#1B365D]/30 bg-[#1B365D]/5 hover:bg-[#1B365D]/10 text-[#1B365D] text-[11px] font-semibold transition-colors"><i data-lucide="file-check-2" class="w-3.5 h-3.5"></i><span>Lihat Dokumen</span></a>'
+      : '';
+
+    const uploadBtn =
+      '<label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-semibold transition-colors cursor-pointer">' +
+        '<i data-lucide="upload" class="w-3.5 h-3.5"></i>' +
+        '<span>' + (hasDoc ? 'Ganti File' : 'Upload PDF/Gambar') + '</span>' +
+        '<input type="file" accept=".pdf,image/*" class="hidden" onchange="handleUploadDokumenKeluar(this, ' + rowIdx + ', \'' + nomorEsc + '\')" />' +
+      '</label>';
 
     return (
-      '<tr class="hover:bg-indigo-50/70 transition-colors cursor-default">' +
-        '<td class="font-mono-num font-bold text-indigo-700 whitespace-nowrap">' + escapeHtml(r.ID_Surat_Keluar) + '</td>' +
-        '<td class="font-mono-num whitespace-nowrap text-slate-700">' + escapeHtml(r.Nomor_Surat) + '</td>' +
-        '<td class="font-mono-num whitespace-nowrap text-slate-600">' + escapeHtml(formatDateId(r.Tanggal_Surat)) + '</td>' +
-        '<td class="font-semibold text-slate-800">' + escapeHtml(r.Tujuan_Surat) + '</td>' +
-        '<td class="max-w-[260px]">' + escapeHtml(r.Perihal) + '</td>' +
-        '<td>' + badgeHtml(r.Kegiatan || '-', getKegiatanClass(r.Kegiatan)) + '</td>' +
-        '<td class="whitespace-nowrap text-slate-600">' + escapeHtml(r.Penandatangan || '-') + '</td>' +
-        '<td>' + badgeHtml(r.Status, getStatusClass(r.Status)) + '</td>' +
-        '<td>' + docBtn + '</td>' +
-        '<td class="text-right whitespace-nowrap">' +
-          '<div class="inline-flex items-center gap-1">' +
-            '<button onclick="editSuratKeluar(\'' + idEsc + '\')" title="Edit" class="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
-            '<button onclick="deleteSuratKeluar(\'' + idEsc + '\')" title="Hapus" class="p-1.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
-          '</div>' +
-        '</td>' +
+      '<tr class="hover:bg-slate-50/80 transition-colors cursor-default">' +
+        '<td class="font-mono-num whitespace-nowrap text-slate-700">' + escapeHtml(formatDateId(r.Tanggal_Surat)) + '</td>' +
+        '<td class="font-mono-num font-bold text-[#1B365D] whitespace-nowrap">' + escapeHtml(r.Nomor_Surat || '-') + '</td>' +
+        '<td class="font-semibold text-slate-900">' + escapeHtml(r.Tujuan_Surat || '-') + '</td>' +
+        '<td class="max-w-[300px] text-slate-700 leading-snug">' + escapeHtml(r.Perihal || '-') + '</td>' +
+        '<td class="max-w-[240px] text-slate-600 whitespace-pre-wrap">' + (r.Catatan ? escapeHtml(r.Catatan) : '<span class="text-slate-300">-</span>') + '</td>' +
+        '<td class="whitespace-nowrap"><div class="flex flex-wrap items-center gap-1.5">' + viewBtn + uploadBtn + '</div></td>' +
       '</tr>'
     );
   }).join('');
@@ -697,17 +743,29 @@ function openSuratMasukModal(item) {
 
 function renderKepadaCheckboxes(csv) {
   const selected = (csv || '').split(',').map(s => s.trim()).filter(Boolean);
-  const allOptions = [...new Set([...state.referensi.Tujuan_Disposisi, ...selected])];
+  const allOptions = [...new Set([...state.referensi.Tujuan_Disposisi, 'Lainnya', ...selected])];
   const container = document.getElementById('m-kepada-checks');
   container.innerHTML = allOptions.map(opt => {
     const checked = selected.includes(opt) ? 'checked' : '';
+    const isLainnya = opt.trim().toLowerCase() === 'lainnya' ? ' onchange="toggleModalLainnyaInput()"' : '';
     return (
       '<label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 text-[11px] font-medium text-slate-700 cursor-pointer hover:bg-indigo-50">' +
-        '<input type="checkbox" name="m-kepada-opt" value="' + escapeAttr(opt) + '" ' + checked + ' class="accent-indigo-600" />' +
+        '<input type="checkbox" name="m-kepada-opt" value="' + escapeAttr(opt) + '" ' + checked + isLainnya + ' class="accent-[#1B365D]" />' +
         '<span>' + escapeHtml(opt) + '</span>' +
       '</label>'
     );
   }).join('');
+  toggleModalLainnyaInput();
+}
+
+function toggleModalLainnyaInput() {
+  const wrap = document.getElementById('m-kepada-manual-wrap');
+  const inp = document.getElementById('m-kepada-manual');
+  if (!wrap) return;
+  const checkedLainnya = [...document.querySelectorAll('input[name="m-kepada-opt"]:checked')]
+    .some(el => el.value.trim().toLowerCase() === 'lainnya');
+  wrap.classList.toggle('hidden', !checkedLainnya);
+  if (checkedLainnya && inp && document.activeElement !== inp) inp.focus();
 }
 
 function addManualKepada() {
@@ -743,7 +801,13 @@ function editSuratMasuk(id) {
 async function submitSuratMasuk(e) {
   e.preventDefault();
   const isEdit = document.getElementById('m-is-edit').value === '1';
-  const kepadaChecked = [...document.querySelectorAll('input[name="m-kepada-opt"]:checked')].map(el => el.value);
+  const rawChecked = [...document.querySelectorAll('input[name="m-kepada-opt"]:checked')].map(el => el.value);
+  const manualInp = document.getElementById('m-kepada-manual');
+  const manualItems = (manualInp ? manualInp.value : '').split(',').map(s => s.trim()).filter(Boolean);
+  const kepadaChecked = [...new Set([
+    ...rawChecked.filter(u => !(manualItems.length && u.trim().toLowerCase() === 'lainnya')),
+    ...manualItems
+  ])];
 
   const data = {
     ID_Surat: document.getElementById('m-id').value.trim(),
@@ -874,70 +938,36 @@ async function executeGenerateBalasan(payload, insideModal) {
   }
 }
 
-// ---------- Modal Surat Keluar ----------
-function openSuratKeluarModal(item) {
-  const isEdit = Boolean(item);
-  document.getElementById('modal-keluar-title').textContent = isEdit ? 'Edit Surat Keluar — ' + item.ID_Surat_Keluar : 'Tambah Surat Keluar';
-  document.getElementById('k-is-edit').value = isEdit ? '1' : '0';
-  document.getElementById('k-id').value = isEdit ? item.ID_Surat_Keluar : 'Otomatis';
-  document.getElementById('k-status').value = isEdit ? item.Status : 'Draf';
-  document.getElementById('k-nomor').value = isEdit ? item.Nomor_Surat : '';
-  document.getElementById('k-tanggal').value = isEdit ? item.Tanggal_Surat : getTodayISO();
-  document.getElementById('k-tujuan').value = isEdit ? item.Tujuan_Surat : '';
-  document.getElementById('k-perihal').value = isEdit ? item.Perihal : '';
-  document.getElementById('k-kegiatan').value = isEdit ? item.Kegiatan : '';
-  document.getElementById('k-ttd').value = isEdit ? item.Penandatangan : 'Kepala Sekolah SIKL';
-  document.getElementById('k-link').value = isEdit ? item.Link_Dokumen : '';
-  document.getElementById('k-catatan').value = isEdit ? item.Catatan : '';
-  openModal('modal-keluar');
-}
-
-function editSuratKeluar(id) {
-  const found = state.suratKeluar.find(r => r.ID_Surat_Keluar === id);
-  if (found) openSuratKeluarModal(found);
-}
-
-async function submitSuratKeluar(e) {
-  e.preventDefault();
-  const isEdit = document.getElementById('k-is-edit').value === '1';
-  const data = {
-    ID_Surat_Keluar: isEdit ? document.getElementById('k-id').value.trim() : '',
-    Nomor_Surat: document.getElementById('k-nomor').value.trim(),
-    Tanggal_Surat: document.getElementById('k-tanggal').value,
-    Tujuan_Surat: document.getElementById('k-tujuan').value.trim(),
-    Perihal: document.getElementById('k-perihal').value.trim(),
-    Kegiatan: document.getElementById('k-kegiatan').value,
-    Penandatangan: document.getElementById('k-ttd').value.trim(),
-    Status: document.getElementById('k-status').value,
-    Link_Dokumen: document.getElementById('k-link').value.trim(),
-    Catatan: document.getElementById('k-catatan').value.trim()
-  };
-
-  setLoading(true, 'Menyimpan Surat Keluar...');
-  try {
-    const res = await apiPost({ action: 'saveSuratKeluar', isEdit, data });
-    if (!res.success) throw new Error(res.message);
-    closeModal('modal-keluar');
-    showToast('success', 'Berhasil Disimpan', res.message);
-    await refreshAllData();
-  } catch (err) {
-    showToast('error', 'Gagal Menyimpan', err.message);
-  } finally {
-    setLoading(false);
+// ---------- Upload Lampiran Surat Keluar (PDF / Gambar ke Kolom F) ----------
+async function handleUploadDokumenKeluar(input, rowIndex, nomorSurat) {
+  const file = input && input.files ? input.files[0] : null;
+  if (!file) return;
+  const isValid =
+    file.type === 'application/pdf' ||
+    file.type.startsWith('image/') ||
+    /\.(pdf|png|jpe?g|webp|gif)$/i.test(file.name);
+  if (!isValid) {
+    showToast('warning', 'Format File Tidak Didukung', 'Pilih file lampiran PDF atau gambar (JPG, PNG, WEBP).');
+    input.value = '';
+    return;
   }
-}
 
-async function deleteSuratKeluar(id) {
-  if (!confirm('Hapus Surat Keluar ' + id + '?')) return;
-  setLoading(true, 'Menghapus ' + id + '...');
+  setLoading(true, 'Mengunggah lampiran ' + (nomorSurat || 'Surat Keluar') + '...');
   try {
-    const res = await apiPost({ action: 'deleteSuratKeluar', ID_Surat_Keluar: id });
-    if (!res.success) throw new Error(res.message);
-    showToast('success', 'Terhapus', res.message);
+    const dokumenFile = await fileToBase64(file);
+    const res = await apiPost({
+      action: 'uploadDokumenKeluar',
+      rowIndex: rowIndex || undefined,
+      Nomor_Surat: nomorSurat || '',
+      dokumenFile
+    });
+    if (!res.success) throw new Error(res.message || 'Gagal mengunggah lampiran.');
+    showToast('success', 'Lampiran Berhasil Diunggah', res.message);
     await refreshAllData();
   } catch (err) {
-    showToast('error', 'Gagal Menghapus', err.message);
+    showToast('error', 'Gagal Mengunggah', err.message);
   } finally {
+    input.value = '';
     setLoading(false);
   }
 }
