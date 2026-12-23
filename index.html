@@ -9,29 +9,30 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="icon" type="image/png" href="https://i.postimg.cc/zGLs84Y3/Logo-SIKL.png" />
+  <link rel="stylesheet" href="style.css?v=9" />
 </head>
-<body class="bg-slate-100 text-slate-900 min-h-screen flex overflow-x-hidden">
+<body class="bg-slate-100 text-slate-900 min-h-screen lg:h-screen lg:overflow-hidden flex overflow-x-hidden">
 
   <!-- Backdrop Mobile -->
   <div id="mobile-backdrop" onclick="toggleMobileSidebar(false)" class="fixed inset-0 bg-slate-950/50 z-40 hidden lg:hidden"></div>
 
-  <!-- Sidebar Navigasi Kiri (Dark Navy-Indigo Gradient) -->
-  <aside id="sidebar" class="bg-gradient-to-b from-[#131d42] via-[#1b2354] to-[#2c2564] text-slate-200 flex flex-col shrink-0 h-screen sticky top-0 z-50 border-r border-slate-800/80 shadow-lg">
+  <!-- Sidebar Navigasi Kiri (#1B365D) -->
+  <aside id="sidebar" class="bg-[#1B365D] text-slate-200 flex flex-col shrink-0 h-screen sticky top-0 z-50 border-r border-slate-800/80 shadow-lg">
     <!-- Floating circular toggle button right on sidebar seam -->
-    <button onclick="toggleSidebar()" title="Tutup / Buka Sidebar" aria-label="Tutup / Buka Sidebar" class="hidden lg:inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1e265a] hover:bg-indigo-600 text-white border border-white/25 shadow-md transition-colors absolute -right-3 top-1/2 -translate-y-1/2 z-50 cursor-pointer">
+    <button onclick="toggleSidebar()" title="Tutup / Buka Sidebar" aria-label="Tutup / Buka Sidebar" class="hidden lg:inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1B365D] hover:bg-[#2a4f86] text-white border border-white/25 shadow-md transition-colors absolute -right-3 top-1/2 -translate-y-1/2 z-50 cursor-pointer">
       <i id="sidebar-toggle-icon" data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
     </button>
 
     <!-- Brand -->
     <div class="h-[68px] px-4 flex items-center justify-between border-b border-white/10">
       <div class="flex items-center gap-3 overflow-hidden">
-        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-700 ring-2 ring-white/25 text-white flex items-center justify-center shrink-0">
-          <i data-lucide="shield" class="w-5 h-5"></i>
+        <div class="w-9 h-9 rounded-full bg-white ring-2 ring-white/30 flex items-center justify-center shrink-0 overflow-hidden p-0.5 shadow-sm">
+          <img src="https://i.postimg.cc/zGLs84Y3/Logo-SIKL.png" alt="Logo SIKL" class="w-full h-full object-contain" />
         </div>
         <div class="brand-text leading-tight truncate">
           <div class="text-[15px] font-bold text-white tracking-tight">SIKL</div>
-          <div class="text-[10.5px] text-indigo-200/85 truncate">Disposisi Surat 2027</div>
+          <div class="text-[10.5px] text-indigo-200/85 truncate">Administrasi Surat</div>
         </div>
       </div>
       <button onclick="toggleMobileSidebar(false)" class="lg:hidden inline-flex items-center justify-center w-7 h-7 rounded-md bg-white/10 text-white">
@@ -41,7 +42,7 @@
 
     <!-- Navigation -->
     <nav class="flex-1 p-2.5 space-y-1 overflow-y-auto">
-      <button data-nav="dashboard" onclick="switchPage('dashboard')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors bg-indigo-600 text-white">
+      <button data-nav="dashboard" onclick="switchPage('dashboard')" class="nav-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-[12px] font-medium transition-colors bg-[#2a4f86] text-white">
         <i data-lucide="layout-dashboard" class="w-4 h-4 shrink-0"></i>
         <span class="nav-label whitespace-nowrap">Dashboard</span>
       </button>
@@ -71,10 +72,10 @@
   </aside>
 
   <!-- Main Wrapper -->
-  <div class="flex-1 flex flex-col min-w-0">
+  <div class="flex-1 flex flex-col min-w-0 lg:h-screen lg:overflow-hidden">
 
-    <!-- Header Ringkas -->
-    <header class="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-3 sticky top-0 z-30">
+    <!-- Header Ringkas (Freeze di atas) -->
+    <header class="h-14 bg-white border-b border-slate-200 px-4 flex items-center justify-between gap-3 shrink-0 sticky top-0 z-30">
       <div class="flex items-center gap-2.5 min-w-0">
         <button onclick="toggleMobileSidebar(true)" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-100">
           <i data-lucide="menu" class="w-4 h-4"></i>
@@ -90,7 +91,7 @@
           <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
           <input id="global-search" type="text" oninput="handleSearch(this.value)" placeholder="Cari ID, perihal, asal surat..." class="sikl-input pl-8 py-1.5 text-[12px] bg-slate-50" />
         </div>
-        <button onclick="openPrimaryAddModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-semibold shadow-sm transition-colors whitespace-nowrap">
+        <button id="btn-primary-add" onclick="openPrimaryAddModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B365D] hover:bg-[#142947] text-white text-[12px] font-semibold shadow-sm transition-colors whitespace-nowrap">
           <i data-lucide="plus" class="w-3.5 h-3.5"></i>
           <span id="btn-add-label">Tambah Surat</span>
         </button>
@@ -106,10 +107,10 @@
     </div>
 
     <!-- Main Content -->
-    <main class="flex-1 p-4 space-y-3.5 overflow-y-auto">
+    <main class="flex-1 p-4 flex flex-col gap-3.5 min-h-0 overflow-y-auto lg:overflow-hidden">
 
-      <!-- KPI Cards Ringkas -->
-      <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+      <!-- KPI Cards Ringkas (Freeze) -->
+      <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3.5 shrink-0">
         <div class="bg-white border border-slate-300 rounded-xl px-4 py-3.5 flex items-center justify-between shadow-sm">
           <div>
             <div class="text-[11.5px] font-medium text-slate-600">Total Surat Masuk</div>
@@ -138,36 +139,37 @@
       </section>
 
       <!-- VIEW: DASHBOARD -->
-      <section id="view-dashboard" class="space-y-3.5">
-        <div class="grid grid-cols-1 lg:grid-cols-[1fr_210px] gap-3.5 items-start">
-          <!-- Daftar Surat Baru Menunggu Disposisi Pimpinan (3 Kolom 1 Baris) -->
-          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden min-w-0">
-            <div class="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2">
+      <section id="view-dashboard" class="lg:flex-1 lg:min-h-0">
+        <div class="grid grid-cols-1 lg:grid-cols-[1fr_210px] gap-3.5 items-start lg:items-stretch lg:h-full lg:min-h-0">
+          <!-- Daftar Surat Baru Menunggu Disposisi Pimpinan (Header Freeze, hanya isi yang scroll) -->
+          <div class="bg-white border border-slate-200 rounded-xl overflow-hidden min-w-0 flex flex-col lg:h-full lg:min-h-0">
+            <div class="px-3.5 py-2.5 border-b border-slate-200 flex items-center justify-between gap-2 shrink-0 bg-white">
               <div class="flex items-center gap-2 min-w-0">
                 <h2 class="text-[13px] font-bold text-slate-900 truncate">Surat Baru Menunggu Disposisi Pimpinan</h2>
                 <span id="dashboard-pending-count" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 tabular-nums shrink-0">0</span>
               </div>
-              <button onclick="switchPage('surat-masuk')" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 whitespace-nowrap">Lihat Semua</button>
+              <button onclick="switchPage('surat-masuk')" class="text-[11px] font-semibold text-[#1B365D] hover:text-[#2a4f86] whitespace-nowrap">Lihat Semua</button>
             </div>
-            <div class="hidden lg:grid lg:grid-cols-[minmax(250px,0.9fr)_minmax(380px,1.5fr)] bg-gradient-to-r from-slate-800 to-indigo-900 text-slate-100 text-[10px] font-bold uppercase tracking-wider">
-              <div class="px-3.5 py-2 border-r border-white/10">1. Data Surat</div>
+            <div class="hidden lg:grid lg:grid-cols-[minmax(250px,0.9fr)_minmax(380px,1.5fr)] bg-[#1B365D] text-white text-[10px] font-bold uppercase tracking-wider shrink-0">
+              <div class="px-3.5 py-2 border-r border-white/15">1. Data Surat</div>
               <div class="px-3.5 py-2">2. Catatan Admin &amp; Disposisi Pimpinan</div>
             </div>
-            <div id="dashboard-pending-list" class="divide-y divide-slate-200"></div>
+            <div id="dashboard-pending-list" class="divide-y divide-slate-200 lg:flex-1 lg:overflow-y-auto"></div>
           </div>
 
-          <!-- Distribusi Kegiatan (Ringkas) -->
-          <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5 h-fit">
-            <h2 class="text-[12.5px] font-bold text-slate-900">Kategori Kegiatan</h2>
-            <div id="dashboard-category-bars" class="space-y-2"></div>
+          <!-- Distribusi Kegiatan (Freeze) -->
+          <div class="bg-white border border-slate-200 rounded-xl p-3 flex flex-col gap-2.5 lg:h-full lg:min-h-0">
+            <h2 class="text-[12.5px] font-bold text-slate-900 shrink-0">Kategori Kegiatan</h2>
+            <div id="dashboard-category-bars" class="space-y-2 lg:flex-1 lg:overflow-y-auto pr-0.5"></div>
           </div>
         </div>
       </section>
 
       <!-- VIEW: SURAT MASUK -->
-      <section id="view-surat-masuk" class="hidden space-y-3">
+      <section id="view-surat-masuk" class="hidden lg:flex-1 lg:min-h-0">
+        <div class="flex flex-col gap-3 lg:h-full lg:min-h-0">
         <!-- Filter Bar Horizontal -->
-        <div class="bg-white border border-slate-200 rounded-lg p-2.5 flex flex-wrap items-end gap-2.5">
+        <div class="bg-white border border-slate-200 rounded-lg p-2.5 flex flex-wrap items-end gap-2.5 shrink-0">
           <div class="min-w-[140px]">
             <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status</label>
             <select id="filter-status" onchange="applyFilters()" class="sikl-select py-1.5 text-[12px]">
@@ -214,10 +216,10 @@
         </div>
 
         <!-- Tabel Surat Masuk -->
-        <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div class="overflow-x-auto">
+        <div class="bg-white border border-slate-200 rounded-lg overflow-hidden flex flex-col lg:flex-1 lg:min-h-0">
+          <div class="overflow-x-auto lg:overflow-y-auto lg:flex-1">
             <table class="w-full sikl-table text-left">
-              <thead class="bg-gradient-to-r from-slate-800 to-indigo-900 text-slate-100">
+              <thead class="bg-[#1B365D] text-white sticky top-0 z-10">
                 <tr>
                   <th>ID Surat</th>
                   <th class="text-center">Aksi</th>
@@ -235,26 +237,43 @@
             </table>
           </div>
         </div>
+        </div>
       </section>
 
-      <!-- VIEW: SURAT KELUAR -->
-      <section id="view-surat-keluar" class="hidden space-y-3">
-        <div class="bg-white border border-slate-200 rounded-lg p-2.5 flex flex-wrap items-end gap-2.5">
-          <div class="min-w-[140px]">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Status</label>
-            <select id="filter-keluar-status" onchange="applyKeluarFilters()" class="sikl-select py-1.5 text-[12px]">
-              <option value="">Semua Status</option>
-              <option value="Draf">Draf</option>
-              <option value="Menunggu TTD">Menunggu TTD</option>
-              <option value="Terkirim">Terkirim</option>
-              <option value="Selesai">Selesai</option>
-              <option value="Arsip">Arsip</option>
+      <!-- VIEW: SURAT KELUAR (6 Kolom A–F: Tanggal_Surat s.d. Link_Dokumen) -->
+      <section id="view-surat-keluar" class="hidden lg:flex-1 lg:min-h-0">
+        <div class="flex flex-col gap-3 lg:h-full lg:min-h-0">
+        <div class="bg-white border border-slate-200 rounded-lg p-2.5 flex flex-wrap items-end gap-2.5 shrink-0">
+          <div class="min-w-[135px]">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Bulan Surat</label>
+            <select id="filter-keluar-bulan" onchange="applyKeluarFilters()" class="sikl-select py-1.5 text-[12px]">
+              <option value="">Semua Bulan</option>
+              <option value="01">Januari</option>
+              <option value="02">Februari</option>
+              <option value="03">Maret</option>
+              <option value="04">April</option>
+              <option value="05">Mei</option>
+              <option value="06">Juni</option>
+              <option value="07">Juli</option>
+              <option value="08">Agustus</option>
+              <option value="09">September</option>
+              <option value="10">Oktober</option>
+              <option value="11">November</option>
+              <option value="12">Desember</option>
             </select>
           </div>
-          <div class="min-w-[140px]">
-            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Kegiatan</label>
-            <select id="filter-keluar-kegiatan" onchange="applyKeluarFilters()" class="sikl-select py-1.5 text-[12px]">
-              <option value="">Semua Kegiatan</option>
+          <div class="min-w-[115px]">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Tahun</label>
+            <select id="filter-keluar-tahun" onchange="applyKeluarFilters()" class="sikl-select py-1.5 text-[12px]">
+              <option value="">Semua Tahun</option>
+            </select>
+          </div>
+          <div class="min-w-[165px]">
+            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">Lampiran Dokumen</label>
+            <select id="filter-keluar-dokumen" onchange="applyKeluarFilters()" class="sikl-select py-1.5 text-[12px]">
+              <option value="">Semua Status</option>
+              <option value="ada">Sudah Ada Dokumen</option>
+              <option value="belum">Belum Ada Dokumen</option>
             </select>
           </div>
           <button onclick="resetKeluarFilters()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-[12px] font-medium text-slate-700">
@@ -266,37 +285,34 @@
           </div>
         </div>
 
-        <div class="bg-white border border-slate-200 rounded-lg overflow-hidden">
-          <div class="overflow-x-auto">
+        <div class="bg-white border border-slate-200 rounded-lg overflow-hidden flex flex-col lg:flex-1 lg:min-h-0">
+          <div class="overflow-x-auto lg:overflow-y-auto lg:flex-1">
             <table class="w-full sikl-table text-left">
-              <thead class="bg-gradient-to-r from-slate-800 to-indigo-900 text-slate-100">
+              <thead class="bg-[#1B365D] text-white sticky top-0 z-10">
                 <tr>
-                  <th>ID Keluar</th>
+                  <th>Tanggal Surat</th>
                   <th>Nomor Surat</th>
-                  <th>Tanggal</th>
                   <th>Tujuan Surat</th>
                   <th>Perihal</th>
-                  <th>Kegiatan</th>
-                  <th>Penandatangan</th>
-                  <th>Status</th>
-                  <th>Dokumen</th>
-                  <th class="text-right">Aksi</th>
+                  <th>Catatan</th>
+                  <th class="min-w-[210px]">Link Dokumen / Upload</th>
                 </tr>
               </thead>
               <tbody id="tbody-surat-keluar" class="divide-y divide-slate-200"></tbody>
             </table>
           </div>
         </div>
+        </div>
       </section>
 
       <!-- VIEW: PENGATURAN -->
-      <section id="view-pengaturan" class="hidden space-y-3.5 max-w-4xl">
+      <section id="view-pengaturan" class="hidden space-y-3.5 max-w-4xl lg:overflow-y-auto lg:flex-1 min-h-0">
         <div class="bg-white border border-slate-200 rounded-lg p-4 space-y-3">
           <h2 class="text-[13px] font-bold text-slate-900">Konfigurasi Koneksi Web App API (Google Apps Script)</h2>
           <p class="text-[12px] text-slate-600">Atur konstanta <code class="px-1 py-0.5 bg-slate-100 rounded text-[11px] font-mono">API_URL</code> di bagian atas file <code class="px-1 py-0.5 bg-slate-100 rounded text-[11px] font-mono">app.js</code>, atau tempel sementara di bawah ini untuk pengujian di browser Anda.</p>
           <div class="flex flex-col sm:flex-row gap-2">
             <input id="setting-api-url" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="sikl-input font-mono-num" />
-            <button onclick="saveRuntimeApiUrl()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-semibold whitespace-nowrap">Simpan &amp; Muat</button>
+            <button onclick="saveRuntimeApiUrl()" class="px-4 py-1.5 rounded-lg bg-[#1B365D] hover:bg-[#142947] text-white text-[12px] font-semibold whitespace-nowrap">Simpan &amp; Muat</button>
           </div>
           <div id="setting-api-status" class="text-[11px] text-slate-500"></div>
         </div>
@@ -329,7 +345,7 @@
   <!-- MODAL DETAIL SURAT MASUK (Ringkasan Disposisi) -->
   <div id="modal-detail-masuk" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-3">
     <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-3.5 bg-blue-600 text-white flex items-center justify-between gap-3">
+      <div class="px-5 py-3.5 bg-[#1B365D] text-white flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
           <h3 class="text-[14.5px] font-bold tracking-tight truncate">Detail Surat Masuk</h3>
@@ -358,10 +374,10 @@
   <!-- MODAL TAMBAH/EDIT SURAT MASUK (Tampilan Klasik: Label Kiri, Isian Kanan) -->
   <div id="modal-masuk" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-3">
     <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-3xl max-h-[92vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-3.5 bg-blue-600 text-white flex items-center justify-between">
+      <div class="px-5 py-3.5 bg-[#1B365D] text-white flex items-center justify-between">
         <div>
           <h3 id="modal-masuk-title" class="text-[14.5px] font-bold">Tambah Surat Masuk</h3>
-          <p class="text-[11px] text-blue-100">Formulir klasik data korespondensi &amp; disposisi (Kolom A–U)</p>
+          <p class="text-[11px] text-slate-200/90">Formulir klasik data korespondensi &amp; disposisi (Kolom A–U)</p>
         </div>
         <button onclick="closeModal('modal-masuk')" class="w-7 h-7 rounded-md hover:bg-white/15 flex items-center justify-center">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -453,8 +469,8 @@
           <label class="text-[12px] font-semibold text-slate-700 sm:pt-1">Kepada / Tujuan Disposisi</label>
           <div class="space-y-2">
             <div id="m-kepada-checks" class="flex flex-wrap gap-2"></div>
-            <div class="flex gap-2">
-              <input id="m-kepada-manual" type="text" class="sikl-input text-[11px]" placeholder="Tambah tujuan lain secara manual (pisahkan dengan koma)..." />
+            <div id="m-kepada-manual-wrap" class="hidden flex gap-2">
+              <input id="m-kepada-manual" type="text" class="sikl-input text-[11px]" placeholder="Ketik tujuan disposisi lainnya (pisahkan koma)..." />
               <button type="button" onclick="addManualKepada()" class="px-3 py-1 rounded-lg border border-slate-300 text-[11px] font-semibold hover:bg-slate-50 whitespace-nowrap">+ Tambah</button>
             </div>
           </div>
@@ -475,7 +491,7 @@
           <div class="p-2.5 rounded-lg border border-indigo-200 bg-indigo-50/50 space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <span class="text-[11px] text-indigo-800 font-medium">Salin otomatis dari template Google Docs</span>
-              <button type="button" onclick="generateBalasanFromModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold transition-colors">
+              <button type="button" onclick="generateBalasanFromModal()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1B365D] hover:bg-[#142947] text-white text-[11px] font-semibold transition-colors">
                 <i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i>
                 <span>+ Buat Template Google Docs</span>
               </button>
@@ -489,77 +505,7 @@
 
         <div class="pt-3 mt-1 flex items-center justify-end gap-2">
           <button type="button" onclick="closeModal('modal-masuk')" class="px-4 py-1.5 rounded-lg border border-slate-300 text-[12px] font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
-          <button type="submit" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[12px] font-semibold">Simpan Surat Masuk</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL TAMBAH/EDIT SURAT KELUAR -->
-  <div id="modal-keluar" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 p-3">
-    <div class="bg-white rounded-xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-4 py-3 bg-gradient-to-r from-slate-800 to-indigo-900 text-white flex items-center justify-between">
-        <div>
-          <h3 id="modal-keluar-title" class="text-sm font-bold">Tambah Surat Keluar</h3>
-          <p class="text-[11px] text-indigo-200">Lengkapi data arsip surat keluar (Kolom A–J)</p>
-        </div>
-        <button onclick="closeModal('modal-keluar')" class="w-7 h-7 rounded-md hover:bg-white/15 flex items-center justify-center">
-          <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-      </div>
-      <form id="form-keluar" onsubmit="submitSuratKeluar(event)" class="flex-1 overflow-y-auto p-4 space-y-3">
-        <input type="hidden" id="k-is-edit" value="0" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">ID Surat Keluar (Otomatis)</label>
-            <input id="k-id" type="text" readonly class="sikl-input" placeholder="SK-26001" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Status *</label>
-            <select id="k-status" required class="sikl-select">
-              <option value="Draf">Draf</option>
-              <option value="Menunggu TTD">Menunggu TTD</option>
-              <option value="Terkirim">Terkirim</option>
-              <option value="Selesai">Selesai</option>
-              <option value="Arsip">Arsip</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Nomor Surat *</label>
-            <input id="k-nomor" type="text" required class="sikl-input" placeholder="001/SIKL/TU/XII/2026" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tanggal Surat *</label>
-            <input id="k-tanggal" type="date" required class="sikl-input" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Tujuan Surat *</label>
-            <input id="k-tujuan" type="text" required class="sikl-input" placeholder="Instansi / penerima surat" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Perihal *</label>
-            <textarea id="k-perihal" rows="2" required class="sikl-textarea"></textarea>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Kegiatan</label>
-            <select id="k-kegiatan" class="sikl-select"></select>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Penandatangan</label>
-            <input id="k-ttd" type="text" class="sikl-input" placeholder="Kepala Sekolah SIKL" />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Link Dokumen</label>
-            <input id="k-link" type="url" class="sikl-input" placeholder="https://docs.google.com/..." />
-          </div>
-          <div class="sm:col-span-2">
-            <label class="block text-[11px] font-semibold text-slate-700 mb-1">Catatan</label>
-            <textarea id="k-catatan" rows="2" class="sikl-textarea"></textarea>
-          </div>
-        </div>
-        <div class="pt-3 border-t border-slate-200 flex items-center justify-end gap-2">
-          <button type="button" onclick="closeModal('modal-keluar')" class="px-4 py-1.5 rounded-lg border border-slate-300 text-[12px] font-semibold text-slate-700 hover:bg-slate-50">Batal</button>
-          <button type="submit" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[12px] font-semibold">Simpan Surat Keluar</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#1B365D] hover:bg-[#142947] text-white text-[12px] font-semibold">Simpan Surat Masuk</button>
         </div>
       </form>
     </div>
@@ -576,6 +522,6 @@
   <!-- Toast Stack -->
   <div id="toast-container" class="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-2.5 pointer-events-none px-4"></div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>
