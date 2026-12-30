@@ -621,12 +621,12 @@ function applyFilters() {
         '</td>' +
         '<td>' + badgeHtml(r.Status, getStatusClass(r.Status)) + '</td>' +
         '<td>' + badgeHtml(r.Kegiatan, getKegiatanClass(r.Kegiatan)) + '</td>' +
-        '<td class="min-w-[165px] font-semibold text-slate-800">' + escapeHtml(r.Asal_Surat_Institusi) + '</td>' +
-        '<td class="min-w-[190px] max-w-[260px] text-slate-700">' + escapeHtml(r.Perihal) + '</td>' +
-        '<td class="whitespace-nowrap font-mono-num text-slate-700">' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + '</td>' +
+        '<td class="font-semibold text-slate-800 leading-snug break-words">' + escapeHtml(r.Asal_Surat_Institusi) + '</td>' +
+        '<td class="text-slate-700 leading-snug break-words">' + escapeHtml(r.Perihal) + '</td>' +
+        '<td class="font-mono-num text-slate-700 break-words">' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + '</td>' +
         '<td><div class="flex flex-wrap gap-1">' + attachHtml + '</div></td>' +
-        '<td class="min-w-[140px] max-w-[200px] text-slate-600">' + escapeHtml(r.Catatan_Admin || '-') + '</td>' +
-        '<td class="min-w-[270px] max-w-[360px]">' + dispHtml + '</td>' +
+        '<td class="text-slate-600 leading-snug whitespace-pre-wrap break-words">' + escapeHtml(r.Catatan_Admin || '-') + '</td>' +
+        '<td class="break-words">' + dispHtml + '</td>' +
       '</tr>'
     );
   }).join('');
