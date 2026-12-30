@@ -10,7 +10,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
   <link rel="icon" type="image/png" href="https://i.postimg.cc/zGLs84Y3/Logo-SIKL.png" />
-  <link rel="stylesheet" href="style.css?v=13" />
+  <link rel="stylesheet" href="style.css?v=14" />
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen lg:h-screen lg:overflow-hidden flex overflow-x-hidden">
 
@@ -218,7 +218,19 @@
         <!-- Tabel Surat Masuk -->
         <div class="bg-white border border-slate-200 rounded-lg overflow-hidden flex flex-col lg:flex-1 lg:min-h-0">
           <div class="overflow-x-auto lg:overflow-y-auto lg:flex-1">
-            <table class="w-full sikl-table text-left">
+            <table class="w-full min-w-[1320px] table-fixed sikl-table text-left">
+              <colgroup>
+                <col class="w-[8%]" />
+                <col class="w-[10%]" />
+                <col class="w-[7%]" />
+                <col class="w-[7.5%]" />
+                <col class="w-[10.5%]" />
+                <col class="w-[16%]" />
+                <col class="w-[8.5%]" />
+                <col class="w-[5.5%]" />
+                <col class="w-[10.5%]" />
+                <col class="w-[16.5%]" />
+              </colgroup>
               <thead class="bg-[#1B365D] text-white sticky top-0 z-10">
                 <tr>
                   <th>ID Surat</th>
@@ -230,7 +242,7 @@
                   <th>Tanggal Kegiatan</th>
                   <th>Lampiran</th>
                   <th>Catatan Admin</th>
-                  <th class="min-w-[270px]">Disposisi Pimpinan</th>
+                  <th>Disposisi Pimpinan</th>
                 </tr>
               </thead>
               <tbody id="tbody-surat-masuk" class="divide-y divide-slate-200"></tbody>
@@ -530,6 +542,6 @@
   <!-- Toast Stack -->
   <div id="toast-container" class="fixed inset-0 z-[80] flex flex-col items-center justify-center gap-2.5 pointer-events-none px-4"></div>
 
-  <script src="app.js?v=13"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>
