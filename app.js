@@ -26,14 +26,55 @@ const state = {
   kpi: { totalMasuk: 0, baru: 0, prosesDisposisi: 0, selesaiTerlaksana: 0, totalKeluar: 0 }
 };
 
+function loadLiveCache() {
+  try {
+    const raw = localStorage.getItem('sikl_live_cache_v6');
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.data || (parsed.apiUrl && parsed.apiUrl !== state.apiUrl)) return null;
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+function saveLiveCache() {
+  try {
+    localStorage.setItem('sikl_live_cache_v6', JSON.stringify({
+      apiUrl: state.apiUrl,
+      updatedAt: Date.now(),
+      data: {
+        suratMasuk: state.suratMasuk,
+        suratKeluar: state.suratKeluar,
+        referensi: state.referensi,
+        pengaturan: state.pengaturan
+      }
+    }));
+  } catch {}
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   lucide.createIcons();
   const saved = localStorage.getItem('sikl_runtime_api_url') || '';
   state.apiUrl = (API_URL && API_URL !== 'TEMPEL_URL_WEB_APP_DISINI') ? API_URL : saved;
   document.getElementById('setting-api-url').value = state.apiUrl;
   updateApiStatusText();
-  populateStaticSelects();
-  refreshAllData();
+
+  const cached = isApiConfigured() ? loadLiveCache() : null;
+  if (cached) {
+    state.suratMasuk = cached.suratMasuk || [];
+    state.suratKeluar = cached.suratKeluar || [];
+    if (cached.referensi) state.referensi = cached.referensi;
+    if (cached.pengaturan) state.pengaturan = cached.pengaturan;
+    state.kpi = computeLocalKpi();
+    populateStaticSelects();
+    renderAll();
+    // Sinkronisasi latar belakang tanpa memblokir layar
+    refreshAllData({ silent: true, showToast: false });
+  } else {
+    populateStaticSelects();
+    refreshAllData({ silent: false, showToast: false });
+  }
 });
 
 function updateApiStatusText() {
@@ -56,8 +97,7 @@ function saveRuntimeApiUrl() {
   if (val) localStorage.setItem('sikl_runtime_api_url', val);
   else localStorage.removeItem('sikl_runtime_api_url');
   updateApiStatusText();
-  showToast('info', 'URL API disimpan', 'Mencoba memuat data dari Google Apps Script...');
-  refreshAllData();
+  refreshAllData({ silent: false, showToast: true });
 }
 
 // ---------- Komunikasi API (CORS-Free POST + JSONP Fallback) ----------
@@ -119,14 +159,16 @@ function apiJsonp(action) {
   });
 }
 
-async function refreshAllData() {
+async function refreshAllData(opts) {
+  const silent = Boolean(opts && opts.silent);
+  const showSuccess = Boolean(opts && opts.showToast);
   if (!isApiConfigured()) {
     renderAll();
-    showToast('warning', 'API_URL Belum Diatur', 'Isi URL Web App Apps Script di app.js atau menu Pengaturan.');
+    if (!silent) showToast('warning', 'API_URL Belum Diatur', 'Isi URL Web App Apps Script di app.js atau menu Pengaturan.');
     return;
   }
 
-  setLoading(true, 'Menyinkronkan data...');
+  if (!silent) setLoading(true, 'Menyinkronkan data...');
   try {
     let data;
     try {
@@ -169,18 +211,19 @@ async function refreshAllData() {
     if (data.referensi) state.referensi = data.referensi;
     if (data.pengaturan) state.pengaturan = data.pengaturan;
     state.kpi = data.kpi || computeLocalKpi();
+    saveLiveCache();
 
     populateStaticSelects();
     renderAll();
     if (legacyKeluarDetected) {
-      showToast('warning', 'Perlu Update Code.gs (v5)', 'Kolom Surat Keluar sudah disesuaikan otomatis di tampilan. Silakan deploy ulang Code.gs versi terbaru (New version) agar upload file ke Link_Dokumen berfungsi.');
-    } else {
-      showToast('success', 'Data Terkini', state.suratMasuk.length + ' surat masuk & ' + state.suratKeluar.length + ' surat keluar dimuat.');
+      showToast('warning', 'Perlu Update Code.gs (v6)', 'Kolom Surat Keluar disesuaikan otomatis. Deploy ulang Code.gs terbaru (New version) agar loading & upload jauh lebih cepat.');
+    } else if (showSuccess) {
+      showToast('success', 'Data diperbarui', state.suratMasuk.length + ' surat masuk & ' + state.suratKeluar.length + ' surat keluar.');
     }
   } catch (err) {
-    showToast('error', 'Gagal Memuat Data', err.message);
+    if (!silent) showToast('error', 'Gagal Memuat Data', err.message);
   } finally {
-    setLoading(false);
+    if (!silent) setLoading(false);
   }
 }
 
@@ -486,12 +529,17 @@ async function saveQuickDisposisi(id, idx) {
     Status: 'Proses'
   });
 
-  setLoading(true, 'Menyimpan disposisi ' + id + '...');
+  setLoading(true, 'Menyimpan disposisi...');
   try {
     const res = await apiPost({ action: 'saveSuratMasuk', isEdit: true, data: updated, lampiranFile: null, lampiranLainFile: null });
     if (!res.success) throw new Error(res.message || 'Gagal menyimpan disposisi.');
-    showToast('success', 'Disposisi Disimpan', id + ' diperbarui ke status Proses.');
-    await refreshAllData();
+    const savedItem = Object.assign({}, updated, res.data || {});
+    const idxMatch = state.suratMasuk.findIndex(r => r.ID_Surat === savedItem.ID_Surat);
+    if (idxMatch >= 0) state.suratMasuk[idxMatch] = savedItem;
+    state.kpi = computeLocalKpi();
+    saveLiveCache();
+    renderAll();
+    showToast('success', 'Disposisi disimpan', savedItem.ID_Surat);
   } catch (err) {
     showToast('error', 'Gagal Menyimpan', err.message);
   } finally {
@@ -862,19 +910,25 @@ async function submitSuratMasuk(e) {
     Tanggal_Input: getTodayISO()
   };
 
-  setLoading(true, 'Menyimpan Surat Masuk & mengunggah lampiran...');
+  const f1 = document.getElementById('m-lampiran-file').files[0];
+  const f2 = document.getElementById('m-lampiran-lain-file').files[0];
+  setLoading(true, (f1 || f2) ? 'Menyimpan & mengunggah lampiran...' : 'Menyimpan...');
   try {
-    const f1 = document.getElementById('m-lampiran-file').files[0];
-    const f2 = document.getElementById('m-lampiran-lain-file').files[0];
     const lampiranFile = f1 ? await fileToBase64(f1) : null;
     const lampiranLainFile = f2 ? await fileToBase64(f2) : null;
 
     const res = await apiPost({ action: 'saveSuratMasuk', isEdit, data, lampiranFile, lampiranLainFile });
     if (!res.success) throw new Error(res.message || 'Gagal menyimpan.');
 
+    const savedItem = Object.assign({}, data, res.data || {});
+    const idxMatch = state.suratMasuk.findIndex(r => r.ID_Surat === savedItem.ID_Surat);
+    if (idxMatch >= 0) state.suratMasuk[idxMatch] = savedItem;
+    else state.suratMasuk.unshift(savedItem);
+    state.kpi = computeLocalKpi();
+    saveLiveCache();
     closeModal('modal-masuk');
-    showToast('success', 'Berhasil Disimpan', res.message);
-    await refreshAllData();
+    renderAll();
+    showToast('success', isEdit ? 'Tersimpan' : 'Ditambahkan', savedItem.ID_Surat);
   } catch (err) {
     showToast('error', 'Gagal Menyimpan', err.message);
   } finally {
@@ -888,8 +942,11 @@ async function deleteSuratMasuk(id) {
   try {
     const res = await apiPost({ action: 'deleteSuratMasuk', ID_Surat: id });
     if (!res.success) throw new Error(res.message);
-    showToast('success', 'Terhapus', res.message);
-    await refreshAllData();
+    state.suratMasuk = state.suratMasuk.filter(r => r.ID_Surat !== id);
+    state.kpi = computeLocalKpi();
+    saveLiveCache();
+    renderAll();
+    showToast('success', 'Terhapus', id);
   } catch (err) {
     showToast('error', 'Gagal Menghapus', err.message);
   } finally {
@@ -946,16 +1003,23 @@ async function executeGenerateBalasan(payload, insideModal) {
     const res = await apiPost(payload);
     if (!res.success) throw new Error(res.message);
 
+    if (payload.ID_Surat && res.docUrl) {
+      const idxMatch = state.suratMasuk.findIndex(r => r.ID_Surat === payload.ID_Surat);
+      if (idxMatch >= 0) {
+        state.suratMasuk[idxMatch] = Object.assign({}, state.suratMasuk[idxMatch], { Link_Balasan: res.docUrl });
+        saveLiveCache();
+      }
+    }
     if (insideModal) {
       document.getElementById('m-link-balasan').value = res.docUrl;
       const openBtn = document.getElementById('m-open-balasan');
       openBtn.href = res.docUrl;
       openBtn.classList.remove('hidden');
     } else {
-      await refreshAllData();
+      renderAll();
     }
     if (res.apiVersion === 'v4') {
-      showToast('success', 'Dokumen Balasan Dibuat (v4)', res.fileName);
+      showToast('success', 'Docs balasan dibuat', res.fileName);
     } else {
       showToast('warning', 'Versi Server Lama Terdeteksi', 'Dokumen dibuat, tetapi placeholder belum diganti otomatis. Deploy ulang Code.gs terbaru sebagai New version.');
     }
@@ -981,7 +1045,7 @@ async function handleUploadDokumenKeluar(input, rowIndex, nomorSurat) {
     return;
   }
 
-  setLoading(true, 'Mengunggah lampiran ' + (nomorSurat || 'Surat Keluar') + '...');
+  setLoading(true, 'Mengunggah ' + (nomorSurat || 'lampiran') + '...');
   try {
     const dokumenFile = await fileToBase64(file);
     const res = await apiPost({
@@ -991,8 +1055,16 @@ async function handleUploadDokumenKeluar(input, rowIndex, nomorSurat) {
       dokumenFile
     });
     if (!res.success) throw new Error(res.message || 'Gagal mengunggah lampiran.');
-    showToast('success', 'Lampiran Berhasil Diunggah', res.message);
-    await refreshAllData();
+    state.suratKeluar = state.suratKeluar.map(item => {
+      const matchRow = (res.rowIndex && item._rowIndex === res.rowIndex) || (rowIndex && item._rowIndex === rowIndex);
+      const matchNomor = nomorSurat && item.Nomor_Surat === nomorSurat;
+      return (matchRow || matchNomor)
+        ? Object.assign({}, item, { Link_Dokumen: res.linkDokumen })
+        : item;
+    });
+    saveLiveCache();
+    applyKeluarFilters();
+    showToast('success', 'Lampiran diunggah', nomorSurat || file.name);
   } catch (err) {
     showToast('error', 'Gagal Mengunggah', err.message);
   } finally {
@@ -1085,6 +1157,10 @@ function setLoading(show, text) {
 
 function showToast(type, title, message) {
   const box = document.getElementById('toast-container');
+  const isBrief = type === 'success' || type === 'info';
+  if (isBrief) {
+    box.querySelectorAll('.toast-item[data-brief="1"]').forEach(el => el.remove());
+  }
   const styles = {
     success: 'bg-emerald-950 border-emerald-700 text-emerald-50',
     error: 'bg-rose-950 border-rose-700 text-rose-50',
@@ -1092,14 +1168,15 @@ function showToast(type, title, message) {
     info: 'bg-slate-900 border-indigo-600 text-white'
   };
   const item = document.createElement('div');
-  item.className = 'toast-item pointer-events-auto border rounded-xl shadow-2xl px-4 py-3.5 max-w-md w-full ' + (styles[type] || styles.info);
-  item.innerHTML = '<div class="text-[13px] font-bold leading-tight">' + escapeHtml(title) + '</div>' + (message ? '<div class="text-[12px] opacity-90 mt-1 leading-snug">' + escapeHtml(message) + '</div>' : '');
+  item.className = 'toast-item pointer-events-auto border rounded-xl shadow-2xl px-4 py-3 max-w-sm w-full ' + (styles[type] || styles.info);
+  if (isBrief) item.setAttribute('data-brief', '1');
+  item.innerHTML = '<div class="text-[13px] font-bold leading-tight">' + escapeHtml(title) + '</div>' + (message ? '<div class="text-[12px] opacity-90 mt-0.5 leading-snug">' + escapeHtml(message) + '</div>' : '');
   box.appendChild(item);
   setTimeout(() => {
     item.style.opacity = '0';
-    item.style.transition = 'opacity 0.25s ease';
-    setTimeout(() => item.remove(), 260);
-  }, 4200);
+    item.style.transition = 'opacity 0.2s ease';
+    setTimeout(() => item.remove(), 220);
+  }, isBrief ? 1800 : 4200);
 }
 
 function escapeHtml(str) {
