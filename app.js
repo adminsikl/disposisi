@@ -588,14 +588,21 @@ function applyFilters() {
   document.getElementById('count-masuk').textContent = filtered.length;
   const tbody = document.getElementById('tbody-surat-masuk');
   if (!filtered.length) {
-    tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400">Tidak ada data Surat Masuk yang sesuai filter.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center py-8 text-slate-400">Tidak ada data Surat Masuk yang sesuai filter.</td></tr>';
     return;
   }
 
   tbody.innerHTML = filtered.map(r => {
     const idEsc = escapeAttr(r.ID_Surat);
+    const statusVal = String(r.Status || '');
+    const kegVal = String(r.Kegiatan || '');
+    const statusEsc = escapeAttr(statusVal);
+    const kegEsc = escapeAttr(kegVal);
+    const statusActive = fStatus && fStatus === statusVal.toLowerCase();
+    const kegActive = fKegiatan && fKegiatan === kegVal.toLowerCase();
+
     const linkBtn = (url, label, cls) => url
-      ? '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-semibold ' + cls + '">' + label + '</a>'
+      ? '<a href="' + escapeAttr(url) + '" target="_blank" rel="noopener noreferrer" style="font-size:10.5px" class="inline-flex items-center justify-center px-1.5 py-0.5 rounded border font-semibold leading-tight ' + cls + '">' + label + '</a>'
       : '';
 
     const attachHtml = [
@@ -605,26 +612,30 @@ function applyFilters() {
     ].filter(Boolean).join('') || '<span class="text-slate-300">-</span>';
 
     const dispHtml = r.Disposisi
-      ? '<div class="px-2.5 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-[12px] text-emerald-900 leading-relaxed whitespace-pre-wrap">' + escapeHtml(r.Disposisi) + '</div>'
-      : '<span class="text-[11px] italic text-amber-700">Belum diisi pimpinan</span>';
+      ? '<div class="px-2.5 py-1.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900 leading-relaxed whitespace-pre-wrap break-words">' + escapeHtml(r.Disposisi) + '</div>'
+      : '<span class="italic text-amber-700">Belum diisi pimpinan</span>';
 
     return (
       '<tr class="hover:bg-indigo-50/70 transition-colors cursor-default">' +
-        '<td class="whitespace-nowrap font-mono-num font-bold text-indigo-700">' + escapeHtml(r.ID_Surat) + '</td>' +
-        '<td class="text-center whitespace-nowrap">' +
-          '<div class="inline-flex items-center gap-1">' +
-            '<button onclick="viewSuratMasuk(\'' + idEsc + '\')" title="Lihat Detail" class="p-1.5 rounded border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700"><i data-lucide="eye" class="w-3.5 h-3.5"></i></button>' +
-            '<button onclick="editSuratMasuk(\'' + idEsc + '\')" title="Edit" class="p-1.5 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>' +
-            '<button onclick="quickGenerateBalasan(\'' + idEsc + '\')" title="Buat Balasan Docs" class="p-1.5 rounded border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700"><i data-lucide="file-text" class="w-3.5 h-3.5"></i></button>' +
-            '<button onclick="deleteSuratMasuk(\'' + idEsc + '\')" title="Hapus" class="p-1.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+        '<td class="whitespace-nowrap font-mono-num font-bold text-[#1B365D]">' + escapeHtml(r.ID_Surat) + '</td>' +
+        '<td>' +
+          '<div class="grid grid-cols-2 gap-1">' +
+            '<button type="button" onclick="viewSuratMasuk(\'' + idEsc + '\')" title="Lihat Detail" style="font-size:10px" class="inline-flex items-center justify-center gap-1 px-1 py-1 rounded border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-700 font-semibold leading-none whitespace-nowrap"><i data-lucide="eye" class="w-3 h-3 shrink-0"></i><span>Lihat</span></button>' +
+            '<button type="button" onclick="editSuratMasuk(\'' + idEsc + '\')" title="Edit" style="font-size:10px" class="inline-flex items-center justify-center gap-1 px-1 py-1 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-semibold leading-none whitespace-nowrap"><i data-lucide="pencil" class="w-3 h-3 shrink-0"></i><span>Edit</span></button>' +
+            '<button type="button" onclick="quickGenerateBalasan(\'' + idEsc + '\')" title="Buat Balasan Docs" style="font-size:10px" class="inline-flex items-center justify-center gap-1 px-1 py-1 rounded border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold leading-none whitespace-nowrap"><i data-lucide="file-text" class="w-3 h-3 shrink-0"></i><span>Balas</span></button>' +
+            '<button type="button" onclick="deleteSuratMasuk(\'' + idEsc + '\')" title="Hapus" style="font-size:10px" class="inline-flex items-center justify-center gap-1 px-1 py-1 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold leading-none whitespace-nowrap"><i data-lucide="trash-2" class="w-3 h-3 shrink-0"></i><span>Hapus</span></button>' +
           '</div>' +
         '</td>' +
-        '<td>' + badgeHtml(r.Status, getStatusClass(r.Status)) + '</td>' +
-        '<td>' + badgeHtml(r.Kegiatan, getKegiatanClass(r.Kegiatan)) + '</td>' +
+        '<td>' +
+          '<div class="flex flex-col items-start gap-1">' +
+            '<button type="button" onclick="toggleQuickFilterStatus(\'' + statusEsc + '\')" title="Filter Status: ' + statusEsc + '" style="font-size:10px" class="inline-flex items-center px-2 py-0.5 rounded-full font-semibold leading-tight cursor-pointer hover:opacity-85 ' + getStatusClass(statusVal) + (statusActive ? ' ring-2 ring-[#1B365D]/40' : '') + '">' + escapeHtml(statusVal || '-') + '</button>' +
+            '<button type="button" onclick="toggleQuickFilterKegiatan(\'' + kegEsc + '\')" title="Filter Kegiatan: ' + kegEsc + '" style="font-size:10px" class="inline-flex items-center px-2 py-0.5 rounded-full font-semibold leading-tight cursor-pointer hover:opacity-85 ' + getKegiatanClass(kegVal) + (kegActive ? ' ring-2 ring-[#1B365D]/40' : '') + '">' + escapeHtml(kegVal || '-') + '</button>' +
+          '</div>' +
+        '</td>' +
         '<td class="font-semibold text-slate-800 leading-snug break-words">' + escapeHtml(r.Asal_Surat_Institusi) + '</td>' +
         '<td class="text-slate-700 leading-snug break-words">' + escapeHtml(r.Perihal) + '</td>' +
-        '<td class="font-mono-num text-slate-700 break-words">' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + '</td>' +
-        '<td><div class="flex flex-wrap gap-1">' + attachHtml + '</div></td>' +
+        '<td class="font-mono-num text-slate-700 leading-snug break-words">' + escapeHtml(formatDateId(r.Tgl_Kegiatan)) + '</td>' +
+        '<td><div class="flex flex-col items-center gap-1">' + attachHtml + '</div></td>' +
         '<td class="text-slate-600 leading-snug whitespace-pre-wrap break-words">' + escapeHtml(r.Catatan_Admin || '-') + '</td>' +
         '<td class="break-words">' + dispHtml + '</td>' +
       '</tr>'
@@ -632,6 +643,20 @@ function applyFilters() {
   }).join('');
 
   lucide.createIcons();
+}
+
+function toggleQuickFilterStatus(val) {
+  const sel = document.getElementById('filter-status');
+  if (!sel) return;
+  sel.value = (sel.value.toLowerCase() === String(val || '').toLowerCase()) ? '' : val;
+  applyFilters();
+}
+
+function toggleQuickFilterKegiatan(val) {
+  const sel = document.getElementById('filter-kegiatan');
+  if (!sel) return;
+  sel.value = (sel.value.toLowerCase() === String(val || '').toLowerCase()) ? '' : val;
+  applyFilters();
 }
 
 function viewSuratMasuk(id) {
