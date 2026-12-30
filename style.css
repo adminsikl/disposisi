@@ -68,13 +68,18 @@ html, body {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
-  padding: 10px 10px;
+  padding: 10px 8px;
+}
+
+.sikl-table th.th-wrap {
+  white-space: normal;
+  line-height: 1.25;
 }
 
 .sikl-table td {
   font-size: 13px;
   line-height: 1.45;
-  padding: 10px 10px;
+  padding: 10px 8px;
   vertical-align: top;
 }
 
