@@ -1168,15 +1168,17 @@ function showToast(type, title, message) {
     info: 'bg-slate-900 border-indigo-600 text-white'
   };
   const item = document.createElement('div');
-  item.className = 'toast-item pointer-events-auto border rounded-xl shadow-2xl px-4 py-3 max-w-sm w-full ' + (styles[type] || styles.info);
+  item.className = 'toast-item pointer-events-auto cursor-pointer border rounded-xl shadow-2xl px-4 py-2.5 max-w-xs w-auto ' + (styles[type] || styles.info);
+  item.title = 'Klik untuk menutup';
+  item.onclick = () => item.remove();
   if (isBrief) item.setAttribute('data-brief', '1');
-  item.innerHTML = '<div class="text-[13px] font-bold leading-tight">' + escapeHtml(title) + '</div>' + (message ? '<div class="text-[12px] opacity-90 mt-0.5 leading-snug">' + escapeHtml(message) + '</div>' : '');
+  item.innerHTML = '<div class="text-[12.5px] font-bold leading-tight">' + escapeHtml(title) + '</div>' + (message ? '<div class="text-[11.5px] opacity-90 mt-0.5 leading-snug">' + escapeHtml(message) + '</div>' : '');
   box.appendChild(item);
   setTimeout(() => {
     item.style.opacity = '0';
-    item.style.transition = 'opacity 0.2s ease';
-    setTimeout(() => item.remove(), 220);
-  }, isBrief ? 1800 : 4200);
+    item.style.transition = 'opacity 0.18s ease';
+    setTimeout(() => item.remove(), 200);
+  }, isBrief ? 1000 : 4000);
 }
 
 function escapeHtml(str) {
